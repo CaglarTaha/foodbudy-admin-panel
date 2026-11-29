@@ -1,0 +1,106 @@
+import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, FlagIcon, HandshakeIcon, ImagesIcon, UsersIcon } from '@phosphor-icons/react'
+import { Ico } from '../components/Ico'
+import { Link } from 'react-router-dom'
+import { ErrorNotice, Loading, PageHeader } from '../components/feedback'
+import { PaywallControl } from '../components/PaywallControl'
+import { useApi } from '../lib/auth'
+import { formatNumber } from '../lib/format'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { useLoad } from '../lib/useLoad'
+import type { Icon } from '@phosphor-icons/react'
+import type { AdminStats } from '../api/types'
+
+interface Group {
+  title: string
+  icon: Icon
+  rows: Array<{ label: string; value: number; to?: string }>
+}
+
+function groupsOf(stats: AdminStats): Group[] {
+  // Premium: eski sunucu sürümünde alan yoktur; o zaman grup çizilmez.
+  const premium: Group[] = stats.premium
+    ? [
+        {
+          title: 'Premium',
+          icon: CrownIcon,
+          rows: [
+            { label: 'Premium üye', value: stats.premium.members },
+            { label: 'Mağaza aboneliği', value: stats.premium.subscriptions },
+            { label: 'Günlük geçiş', value: stats.premium.passes },
+            { label: 'Ücretsiz deneme', value: stats.premium.trials },
+            { label: 'Yönetici hakkı', value: stats.premium.admin },
+            { label: 'Buddy seçimi bekleyen', value: stats.premium.overLimit },
+          ],
+        },
+      ]
+    : []
+  return [
+    {
+      title: 'Kullanıcılar',
+      icon: UsersIcon,
+      rows: [
+        { label: 'Toplam', value: stats.users.total, to: '/kullanicilar' },
+        { label: 'E-postası doğrulanmış', value: stats.users.verified },
+        { label: 'Askıda', value: stats.users.suspended },
+        { label: 'Son 7 günde kayıt', value: stats.users.last7dSignups },
+      ],
+    },
+    {
+      title: 'Eşleşmeler',
+      icon: HandshakeIcon,
+      rows: [
+        { label: 'Aktif', value: stats.matches.active },
+        { label: 'Bekleyen', value: stats.matches.pending },
+      ],
+    },
+    { title: 'Mesajlar', icon: ChatCircleIcon, rows: [{ label: 'Son 24 saatte', value: stats.messages.last24h }] },
+    { title: 'Şikayetler', icon: FlagIcon, rows: [{ label: 'Açık', value: stats.reports.open, to: '/sikayetler' }] },
+    { title: 'Keşfet', icon: CompassIcon, rows: [{ label: 'Gönderi', value: stats.explore.posts, to: '/icerik' }] },
+    { title: 'Profil fotoğrafları', icon: ImagesIcon, rows: [{ label: 'Toplam', value: stats.profilePhotos.total }] },
+    ...premium,
+  ]
+}
+
+export function StatsPage() {
+  useDocumentTitle('Sayaçlar')
+  const api = useApi()
+  const { data, error, loading, reload } = useLoad((signal) => api.stats({ signal }), [api])
+
+  return (
+    <>
+      <PageHeader title="Sayaçlar">
+        <button type="button" className="btn btn-small" onClick={reload} disabled={loading}>
+          <Ico as={ArrowsClockwiseIcon} />
+          Yenile
+        </button>
+      </PageHeader>
+      {error ? <ErrorNotice error={error} onRetry={reload} title="Sayaçlar yüklenemedi" /> : null}
+      {!data && loading ? <Loading /> : null}
+      {data ? (
+        <div className="grid" aria-busy={loading}>
+          {groupsOf(data).map((group) => (
+            <section key={group.title} className="card" aria-labelledby={`stat-${group.title}`}>
+              <h2 id={`stat-${group.title}`}>
+                <Ico as={group.icon} size={20} />
+                {group.title}
+              </h2>
+              <dl className="stat-list">
+                {group.rows.map((row) => (
+                  <div key={row.label} className="stat-row">
+                    <dt>{row.label}</dt>
+                    <dd>{row.to ? <Link to={row.to}>{formatNumber(row.value)}</Link> : formatNumber(row.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      ) : null}
+      {data?.premium ? (
+        <div className="section-gap">
+          <PaywallControl premium={data.premium} onChanged={reload} />
+        </div>
+      ) : null}
+    </>
+  )
+}

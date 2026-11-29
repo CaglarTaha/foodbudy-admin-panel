@@ -1,0 +1,24 @@
+// Foodbudy Yönetim paneli: Cloudflare Workers statik varlıkları. Worker kodu YOK; yalnızca derlenmiş `dist/` servis edilir.
+// Bu dosya hiçbir şeyi DAĞITMAZ. Dağıtım adımları README.md "Canlıya alma" bölümündedir (Foodbudy'nin Cloudflare hesabıyla,
+// kullanıcı tarafından). Yanıt başlıkları (CSP vb.) `dist/_headers` dosyasından gelir (public/_headers → `npm run build`).
+{
+  "name": "foodbudy-backpanel",
+  "compatibility_date": "2025-09-01",
+
+  // Panel yalnızca özel alan adından yayımlanır; workers.dev ve önizleme adresleri KAPALI (API'de CORS yalnızca
+  // ADMIN_PANEL_ORIGIN için açık olduğundan o adreslerde panel zaten çalışmaz; yüzeyi gereksiz büyütmeyelim).
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // ÖZEL ALAN ADI: backpanel.foodbudy.com
+  //   Ön koşul: `foodbudy.com` bölgesi (zone) bu Cloudflare hesabında olmalı.
+  //   İlk dağıtımdan ÖNCE aşağıdaki satırın yorumunu kaldır. `custom_domain: true` DNS kaydını ve TLS sertifikasını Cloudflare'in
+  //   kendisi oluşturur; aynı ada ait eski bir A/AAAA/CNAME kaydı varsa önce onu sil.
+  // "routes": [{ "pattern": "backpanel.foodbudy.com", "custom_domain": true }],
+
+  "assets": {
+    "directory": "./dist",
+    // Derin bağlantılar (/kullanicilar/<id>) index.html'e düşer (tek sayfa uygulaması).
+    "not_found_handling": "single-page-application"
+  }
+}

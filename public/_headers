@@ -1,0 +1,17 @@
+# Cloudflare Workers statik varlıkları: yanıt başlıkları (`npm run build` API kökeni yer tutucusunu gerçek değerle doldurur).
+# CSP politikasının tek kaynağı config/csp.ts'tir; test/security/headers.test.ts bu dosyanın onunla aynı olduğunu denetler.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' %API_ORIGIN%; connect-src %API_ORIGIN%; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cache-Control: no-store
+
+# Sürümlü (içerik özetli) varlıklar uzun süre önbelleğe alınır; HTML ve diğer her şey no-store kalır.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

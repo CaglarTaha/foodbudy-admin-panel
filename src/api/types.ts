@@ -1,0 +1,247 @@
+// Yönetici API'si tipleri: docs/dev/profile-viewonce-admin-contract.md "D. Yönetici API" + mevcut /reports uçları
+// (foodbudy-backend src/modules/matching/moderation.ts). Alanlar sunucudan geldiği gibidir; boş olabilecekler `null`.
+
+/** İmleçli sayfalama zarfı: `{ data: { items, nextCursor } }` içindeki `data`. */
+export interface Page<T> {
+  items: T[]
+  nextCursor: string | null
+}
+
+// ─── Sayaçlar ────────────────────────────────────────────────────────────────
+
+export interface AdminStats {
+  users: { total: number; verified: number; suspended: number; last7dSignups: number }
+  matches: { active: number; pending: number }
+  messages: { last24h: number }
+  reports: { open: number }
+  explore: { posts: number }
+  profilePhotos: { total: number }
+  /** (2026-11-29) Premium toplamları. Eski sunucu sürümünde yoktur: arayüz alan yokken bölümü çizmez. */
+  premium?: AdminPremiumStats
+}
+
+// ─── Premium (foodbudy-backend docs/api-contract.md §4 Entitlements, §8.6 yönetici uçları) ─────
+
+export interface AdminPremiumStats {
+  /** `plan = 'member'` profiller. */
+  members: number
+  /** Kaynak başına ŞU AN geçerli hakkı olan kullanıcı sayısı. */
+  subscriptions: number
+  passes: number
+  trials: number
+  admin: number
+  /** Buddy seçimi bekleyenler (Premium bitti, ücretsiz sınır aşılıyor). */
+  overLimit: number
+  /** Etkin paywall bayrağı (`app_settings` kaydı varsa o, yoksa ortam değişkeni). */
+  paywallEnabled: boolean
+}
+
+/** Kullanıcının uygulamada gördüğü hesaplanmış hak (sunucu değerleri; bilinmeyen değer ham gösterilir). */
+export interface Entitlements {
+  plan: string
+  /** `active` | `grace` | `cancelled` | `expired` | `null` */
+  status: string | null
+  endsAt: string | null
+  /** `null` = sınırsız. */
+  matchLimit: number | null
+  matchSlotsUsed: number
+  /** `subscription` | `pass` | `trial` | `admin` | `null` */
+  source: string | null
+  /** `apple` | `google` | `null` */
+  store: string | null
+  productId: string | null
+  willRenew: boolean | null
+  trial: { available: boolean; hours: number }
+  overLimit: { keep: number; activeCount: number; deadline: string } | null
+}
+
+export interface AdminSubscriptionRow {
+  /** `apple` | `google` | `revenuecat` */
+  provider: string
+  status: string
+  productId: string | null
+  /** `sandbox` | `production` | `null` (eski satır) */
+  environment: string | null
+  startedAt: string
+  endsAt: string | null
+  updatedAt: string
+}
+
+export interface AdminPremiumGrant {
+  id: string
+  /** `trial` | `pass` | `admin` */
+  source: string
+  startsAt: string
+  endsAt: string
+  revokedAt: string | null
+  productId: string | null
+  environment: string | null
+  /** Yönetici hakkında veren anahtarın ADI (anahtarın kendisi değil). */
+  grantedBy: string | null
+  createdAt: string
+}
+
+/** Kullanıcı ayrıntısındaki ve ver/geri al yanıtındaki Premium bölümü. Mağaza işlem kimliği DÖNMEZ. */
+export interface AdminUserPremium {
+  entitlements: Entitlements
+  subscriptions: AdminSubscriptionRow[]
+  /** En yeni 50 hak (yeniden eskiye). */
+  grants: AdminPremiumGrant[]
+  overLimit: { startedAt: string; deadline: string } | null
+}
+
+/** `POST /admin/v1/users/{id}/premium`: TAM OLARAK biri. */
+export type PremiumGrantBody = { hours: number } | { until: string }
+
+export interface PaywallSettingResult {
+  paywallEnabled: boolean
+  /** Açarken eksik RevenueCat yapılandırması (Türkçe metin, sır değeri yok). */
+  warnings: string[]
+}
+
+// ─── Şikayetler ──────────────────────────────────────────────────────────────
+
+export const REPORT_STATUSES = ['open', 'reviewed', 'actioned', 'dismissed'] as const
+export type ReportStatus = (typeof REPORT_STATUSES)[number]
+export type ReportDecision = Exclude<ReportStatus, 'open'>
+export type ReportAction = 'none' | 'remove_content' | 'suspend_user'
+export type ReportTargetType = 'user' | 'meal' | 'comment' | 'message' | 'explore_post'
+
+export interface PartyRef {
+  userId: string
+  displayName: string | null
+}
+
+export interface ReportTarget extends PartyRef {
+  suspended: boolean
+}
+
+/**
+ * Şikayet edilen içerik. Türe göre farklı alanlar dolar (öğün / yorum / mesaj / Keşfet gönderisi); alanların hepsi
+ * opsiyoneldir, çünkü kaldırılmış içerik yalnızca `{ type, id, removed: true }` döner.
+ */
+export interface ReportContent {
+  type: string
+  id: string
+  removed?: boolean
+  // öğün
+  note?: string | null
+  mealType?: string
+  // yorum, mesaj
+  body?: string | null
+  // mesaj (görsel dahil) ve Keşfet
+  caption?: string | null
+  kind?: string
+  status?: string
+  width?: number | null
+  height?: number | null
+  /** Moderatör kapsamlı, kısa ömürlü görsel adresleri. */
+  photoUrl?: string | null
+  imageUrl?: string | null
+  createdAt?: string
+  eatenAt?: string
+}
+
+export interface AdminReport {
+  id: string
+  status: ReportStatus
+  reason: string
+  targetType: ReportTargetType
+  targetId: string | null
+  action: string | null
+  createdAt: string
+  reviewedAt: string | null
+  reporter: PartyRef
+  /** Hedef hesap silindiyse `null` (şikayet anonimleşir). */
+  target: ReportTarget | null
+  content: ReportContent | null
+}
+
+export interface PatchReportBody {
+  status: ReportDecision
+  action?: ReportAction
+}
+
+// ─── Kullanıcılar ────────────────────────────────────────────────────────────
+
+export type UserStatus = 'active' | 'suspended'
+
+export interface AdminUserListItem {
+  id: string
+  displayName: string | null
+  /** `a***@gmail.com`: düz e-posta HİÇBİR yanıtta yoktur. */
+  emailMasked: string
+  status: UserStatus
+  createdAt: string
+  openReportCount: number
+  matchCount: number
+}
+
+export interface ConsentRecord {
+  kind: string
+  grantedAt: string
+  revokedAt: string | null
+}
+
+export interface ReportAgainst {
+  id: string
+  reason: string
+  status: ReportStatus
+  createdAt: string
+}
+
+export interface AdminUserDetail {
+  id: string
+  displayName: string | null
+  emailMasked: string
+  emailVerified: boolean
+  status: UserStatus
+  suspendedAt: string | null
+  createdAt: string
+  goal: string | null
+  dietStyle: string | null
+  language: string | null
+  plan: string | null
+  avatarModerated: boolean
+  favoriteFoods: string[]
+  photoCount: number
+  counts: { matches: number; messagesSent: number; reportsAgainst: number; reportsFiled: number }
+  consents: ConsentRecord[]
+  recentReportsAgainst: ReportAgainst[]
+  /** (2026-11-29) Eski sunucu sürümünde yoktur: arayüz alan yokken Premium eylemlerini göstermez. */
+  premium?: AdminUserPremium
+}
+
+export interface AdminProfilePhoto {
+  id: string
+  /** Moderatör kapsamlı, kısa ömürlü adres. */
+  url: string
+  width: number
+  height: number
+  position: number
+}
+
+// ─── İçerik ──────────────────────────────────────────────────────────────────
+
+export type ExplorePostStatus = 'published' | 'removed'
+
+export interface AdminExplorePost {
+  id: string
+  authorDisplayName: string | null
+  status: ExplorePostStatus
+  createdAt: string
+  /** Moderatör kapsamlı, kısa ömürlü adres; kaldırılmış gönderide `null` olabilir. */
+  photoUrl: string | null
+  caption: string | null
+}
+
+// ─── Denetim izi ─────────────────────────────────────────────────────────────
+
+export interface AdminAuditEntry {
+  id: string
+  at: string
+  keyName: string
+  action: string
+  targetType: string | null
+  targetId: string | null
+}
