@@ -11,7 +11,7 @@ kopyalanabilir gösterilir; mesaj şikayetindeki "Bu mesajı kaldır" bağlantı
 
 ## Yerel çalıştırma
 
-Gereksinim: Node 22 ya da üstü.
+Gereksinim: Node 22 ya da üstü (`.node-version`: `22`; Cloudflare Workers Builds derlemesi de bu dosyayı okur).
 
 ```bash
 npm install
@@ -106,17 +106,13 @@ istemcisi, hata zarfı, zaman aşımı), `src/api/endpoints.ts` (uçlar), `src/a
 
 ## Canlıya alma: backpanel.foodbudy.com
 
-Bu repo hiçbir şeyi kendisi dağıtmaz. Adımlar Foodbudy'nin kendi hesaplarıyla, kullanıcı tarafından yapılır.
+Bu repo hiçbir şeyi kendisi dağıtmaz. Adımlar Foodbudy'nin kendi hesaplarıyla, kullanıcı tarafından yapılır. `wrangler.jsonc` hazırdır:
+özel alan adı (`routes`: `backpanel.foodbudy.com`, `custom_domain: true`) açık, workers.dev ve önizleme adresleri kapalı.
 
-1. **Cloudflare hesabı:** Foodbudy'ye ait hesapta oturum aç (`npx wrangler@4 whoami` ile doğru hesapta olduğunu doğrula; bu makinedeki
-   wrangler başka bir hesaba bağlı olabilir, oradan YÜKLEME yapma).
-2. **DNS bölgesi:** `foodbudy.com` bölgesi (zone) o hesapta ve alan adı sağlayıcısında NS kayıtları Cloudflare'i göstermeli.
-3. **Derleme:** `npm ci && VITE_API_BASE=https://api.foodbudy.com npm run build` (çıktı `dist/`). `dist/_headers` içinde
-   `%API_ORIGIN%` kalmadığını doğrula.
-4. **Özel alan adı:** `wrangler.jsonc` içindeki `routes` satırının yorumunu kaldır. `custom_domain: true` DNS kaydını ve TLS
-   sertifikasını Cloudflare oluşturur (aynı ada ait eski A/AAAA/CNAME kaydı varsa önce sil).
-5. **Dağıtım:** `npx wrangler@4 login` (tarayıcıda kullanıcı onaylar) ve `npx wrangler@4 deploy`. Geri alma: `npx wrangler@4 rollback`.
-6. **API tarafı (Railway):** `api.foodbudy.com` özel alan adı API servisine bağlı olmalı ve şu değişkenler ayarlanmalı:
+**Sıra:** önce API (adım 1: `api.foodbudy.com` özel alan adı ve Railway değişkenleri), sonra panel (adım 2-3), en son doğrulama
+(adım 4). API hazır olmadan yayımlanan panel açılır ama her istekte "Sunucuya ulaşılamadı" der.
+
+1. **API tarafı (Railway), ÖNCE bu:** `api.foodbudy.com` özel alan adı API servisine bağlı olmalı ve şu değişkenler ayarlanmalı:
    - `ADMIN_PANEL_ORIGIN=https://backpanel.foodbudy.com` (yalnızca köken; sonda `/` yok). Bu değer varken yalnızca `/admin/` yolları
      bu kökene CORS izni verir (`credentials` yok); tanımsızsa CORS kapalıdır ve panel "Sunucuya ulaşılamadı" der.
    - `ADMIN_ALLOWED_CIDRS=<yönetici ağı>` (virgüllü IPv4/IPv6 CIDR; ör. ofis/ev sabit IP'si `/32`). Boş bırakılırsa IP kapısı kapalıdır
@@ -124,9 +120,34 @@ Bu repo hiçbir şeyi kendisi dağıtmaz. Adımlar Foodbudy'nin kendi hesapları
      doğrula (vekil/`trustProxy` ayarı); yanlışsa kendi kendini kilitlersin.
    - `ADMIN_API_KEYS=ad:<sha256>` (kişi başına bir anahtar, yukarıdaki üretim yöntemiyle) ve `PUBLIC_BASE_URL=https://api.foodbudy.com`
      (**API kökeniyle aynı olmalı**: medya adresleri CSP `img-src` ile uyumlu olsun; farklıysa `config/csp.ts`te `img-src` genişletilmeli).
-7. **Doğrulama kontrol listesi** (canlıda, kullanıcıyla):
+2. **Cloudflare hesabı ve DNS bölgesi:** Foodbudy'ye ait Cloudflare hesabında `foodbudy.com` bölgesi (zone) olmalı ve alan adı
+   sağlayıcısında NS kayıtları Cloudflare'i göstermeli. `custom_domain: true` DNS kaydını ve TLS sertifikasını Cloudflare oluşturur:
+   `backpanel.foodbudy.com` adına ait eski bir A/AAAA/CNAME kaydı varsa ilk dağıtımdan önce sil.
+3. **Dağıtım:** aşağıdaki iki yoldan BİRİ (ikisi de aynı `wrangler.jsonc` ve aynı derlemeyi kullanır).
+   - **A. Git bağlantılı (Workers Builds):** repo özel GitHub reposu `foodbudy-admin` olarak gönderildikten sonra Cloudflare panosu ›
+     Workers & Pages › Create › Import a repository › `foodbudy-admin` (Cloudflare'in GitHub uygulamasına yalnızca bu repoya erişim ver).
+     Ayarlar:
+
+     | Alan | Değer |
+     |---|---|
+     | Proje (Worker) adı | `foodbudy-backpanel` (`wrangler.jsonc` içindeki `name` ile aynı olmalı) |
+     | Üretim dalı (production branch) | `main` |
+     | Kök dizin | repo kökü |
+     | Build command | `npm ci && npm run build` |
+     | Deploy command | `npx wrangler@4 deploy` (CLI yoluyla aynı ana sürüm) |
+     | Build variables | `VITE_API_BASE=https://api.foodbudy.com` (sır değildir; derleme zamanı değişkenidir, Worker çalışma zamanı değişkeni DEĞİL) |
+
+     Node sürümü `.node-version` dosyasından (`22`) gelir. Önizleme adresleri kapalı olduğundan üretim dışı dallar için derleme
+     gerekmez ("Builds for non-production branches" kapatılabilir). Bundan sonra `main`e her gönderim derler ve dağıtır. Geri alma:
+     panodaki Deployments sekmesinden önceki sürüm ya da `npx wrangler@4 rollback`.
+   - **B. Komut satırı (CLI):** `npx wrangler@4 whoami` ile Foodbudy'ye ait hesapta olduğunu doğrula (bu makinedeki wrangler başka bir
+     hesaba bağlı olabilir, oradan YÜKLEME yapma; gerekirse `npx wrangler@4 login`, tarayıcıda kullanıcı onaylar). Derleme:
+     `npm ci && VITE_API_BASE=https://api.foodbudy.com npm run build` (çıktı `dist/`; `dist/_headers` içinde `%API_ORIGIN%`
+     kalmadığını doğrula). Dağıtım: `npx wrangler@4 deploy`. Geri alma: `npx wrangler@4 rollback`.
+4. **Doğrulama kontrol listesi** (canlıda, kullanıcıyla):
    - `curl -sI https://backpanel.foodbudy.com/` ve derin bir yol (`/kullanicilar/x`) için `Content-Security-Policy`,
-     `Cache-Control: no-store`, `X-Content-Type-Options` başlıkları gelmeli.
+     `Cache-Control: no-store`, `X-Content-Type-Options` başlıkları gelmeli. CSP içinde `connect-src https://api.foodbudy.com`
+     görünmeli (`%API_ORIGIN%` değil).
    - Ön kontrol: `OPTIONS https://api.foodbudy.com/admin/v1/stats` (`Origin: https://backpanel.foodbudy.com`,
      `Access-Control-Request-Headers: x-admin-key`) → izin başlıkları dönmeli, gövde olmamalı. Başka bir `Origin` ile gelmemeli.
    - Panelde yanlış anahtar → "geçersiz" hatası; doğru anahtar → Sayaçlar. İzinli olmayan ağdan aynı `401`.
