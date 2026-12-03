@@ -8,6 +8,9 @@ süzgeç, karar), **Kullanıcılar** (arama, ayrıntı: profil özeti, Premium b
 kaldırma, oturum iptali, askıya alma), **İçerik** (Keşfet
 gönderilerini kaldırma, mesaj kimliğiyle kaldırma), **Denetim izi**. Şikayet kartında mesaj/Keşfet gönderisi için TAM kimlik
 kopyalanabilir gösterilir; mesaj şikayetindeki "Bu mesajı kaldır" bağlantısı İçerik sayfasını kimlik dolu ve onay penceresi açık getirir.
+**Keşfet yorumu şikayeti (2026-12-03):** kartta yorum metni ile TAM yorum, gönderi ve yazar kimlikleri görünür; "İçeriği kaldır" yorumu
+silmez, kullanıcılardan gizler. Kaldırılmış (şikayetli) yorum metniyle "Kaldırıldı" olarak incelemeye açık kalır; gönderisi silinmişse
+gönderi kimliği yerine "Gönderi silinmiş" notu çıkar.
 
 ## Yerel çalıştırma
 
@@ -103,6 +106,13 @@ istemcisi, hata zarfı, zaman aşımı), `src/api/endpoints.ts` (uçlar), `src/a
   arayüzünü HERKES için gizler: onay penceresinde "anladım" kutusu işaretlenmeden onaylanamaz. Açarken sunucunun döndürdüğü `warnings`
   (eksik RevenueCat yapılandırması) gösterilir. Paywall durumunu okuyan ayrı bir uç yoktur; değer `GET /stats` › `premium.paywallEnabled`dan gelir.
 - Eski API sürümü `premium` alanını göndermezse Premium bölümü yalnızca bilgi verir, eylem ve anahtar gösterilmez.
+
+### Premium yapay zekâ (2026-12-03; `foodbudy-backend/docs/api-contract.md` §8.6, §8.8)
+
+- **Sayaçlar › Yapay zekâ (24 saat):** `stats.ai` › `mealEstimates24h` ve `bodyTypes24h` (son 24 saatte başarıyla sonuçlanan öğün tahmini ve
+  vücut tipi analizi), `inputTokens24h` ve `outputTokens24h` (ret ve hatalar dahil tüm çağrıların token toplamı). Yalnızca içeriksiz toplamlar:
+  panel kimsenin tahminini, vücut tipi sonucunu ya da fotoğrafını göstermez (sunucu da göndermez). Eski API `ai` göndermezse kart çizilmez.
+- **Kullanıcı ayrıntısı › Rızalar:** yeni rıza türleri `meal_estimate` "Kalori tahmini" ve `body_type_analysis` "Vücut tipi analizi" olarak adlandırılır.
 
 ## Canlıya alma: backpanel.foodbudy.com
 

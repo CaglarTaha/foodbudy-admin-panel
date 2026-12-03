@@ -192,7 +192,8 @@ export function UserPremiumSection({ userId, displayName, premium, onChanged }: 
         {pendingGrant ? (
           <>
             <p>
-              {name} adlı kullanıcıya {pendingGrant.label} yönetici Premium&apos;u verilir; hak hemen başlar (sınırsız buddy ve Premium rozeti).
+              {name} adlı kullanıcıya {pendingGrant.label} yönetici Premium&apos;u verilir; hak hemen başlar (sınırsız buddy, Premium rozeti ve yapay zekâ
+              özellikleri: öğün tahmini ve vücut tipi analizi; bunlar kullanıcının ayrıca vereceği açık rızayla çalışır ve sunucu bayrakları açıksa görünür).
             </p>
             <p>
               Bitiş: <strong>{formatDateTime(pendingGrant.endsAt.toISOString())}</strong>

@@ -31,4 +31,9 @@ describe('biçimlendirme', () => {
     expect(reportStatusLabel(null)).toBe('—')
     expect(consentKindLabel('chat_media_scanning')).toBe('Fotoğraf tarama')
   })
+
+  it('Premium yapay zekâ rıza türlerini Türkçe adlandırır (2026-12-03)', () => {
+    expect(consentKindLabel('meal_estimate')).toBe('Kalori tahmini')
+    expect(consentKindLabel('body_type_analysis')).toBe('Vücut tipi analizi')
+  })
 })

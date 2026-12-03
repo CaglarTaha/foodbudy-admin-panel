@@ -1,4 +1,4 @@
-import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, FlagIcon, HandshakeIcon, ImagesIcon, UsersIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, FlagIcon, HandshakeIcon, ImagesIcon, SparkleIcon, UsersIcon } from '@phosphor-icons/react'
 import { Ico } from '../components/Ico'
 import { Link } from 'react-router-dom'
 import { ErrorNotice, Loading, PageHeader } from '../components/feedback'
@@ -11,9 +11,13 @@ import type { Icon } from '@phosphor-icons/react'
 import type { AdminStats } from '../api/types'
 
 interface Group {
+  /** DOM kimliği için sabit anahtar: başlık boşluk içerebilir, `aria-labelledby` ise boşlukla ayrılmış kimlik listesi bekler. */
+  id: string
   title: string
   icon: Icon
   rows: Array<{ label: string; value: number; to?: string }>
+  /** Sayaçların anlamını açıklayan kısa not (kartın altında). */
+  note?: string
 }
 
 function groupsOf(stats: AdminStats): Group[] {
@@ -21,6 +25,7 @@ function groupsOf(stats: AdminStats): Group[] {
   const premium: Group[] = stats.premium
     ? [
         {
+          id: 'premium',
           title: 'Premium',
           icon: CrownIcon,
           rows: [
@@ -34,8 +39,26 @@ function groupsOf(stats: AdminStats): Group[] {
         },
       ]
     : []
+  // Yapay zekâ (2026-12-03): yalnızca içeriksiz toplamlar; eski sunucu sürümünde alan yoktur, kart çizilmez.
+  const ai: Group[] = stats.ai
+    ? [
+        {
+          id: 'ai',
+          title: 'Yapay zekâ (24 saat)',
+          icon: SparkleIcon,
+          rows: [
+            { label: 'Öğün tahmini', value: stats.ai.mealEstimates24h },
+            { label: 'Vücut tipi analizi', value: stats.ai.bodyTypes24h },
+            { label: 'Giriş token', value: stats.ai.inputTokens24h },
+            { label: 'Çıkış token', value: stats.ai.outputTokens24h },
+          ],
+          note: 'Tahmin ve analiz: son 24 saatte başarıyla sonuçlananlar. Token: reddedilen ve hatalı çağrılar dahil hepsi. Kullanıcı ve içerik bilgisi gösterilmez.',
+        },
+      ]
+    : []
   return [
     {
+      id: 'users',
       title: 'Kullanıcılar',
       icon: UsersIcon,
       rows: [
@@ -46,6 +69,7 @@ function groupsOf(stats: AdminStats): Group[] {
       ],
     },
     {
+      id: 'matches',
       title: 'Eşleşmeler',
       icon: HandshakeIcon,
       rows: [
@@ -53,11 +77,12 @@ function groupsOf(stats: AdminStats): Group[] {
         { label: 'Bekleyen', value: stats.matches.pending },
       ],
     },
-    { title: 'Mesajlar', icon: ChatCircleIcon, rows: [{ label: 'Son 24 saatte', value: stats.messages.last24h }] },
-    { title: 'Şikayetler', icon: FlagIcon, rows: [{ label: 'Açık', value: stats.reports.open, to: '/sikayetler' }] },
-    { title: 'Keşfet', icon: CompassIcon, rows: [{ label: 'Gönderi', value: stats.explore.posts, to: '/icerik' }] },
-    { title: 'Profil fotoğrafları', icon: ImagesIcon, rows: [{ label: 'Toplam', value: stats.profilePhotos.total }] },
+    { id: 'messages', title: 'Mesajlar', icon: ChatCircleIcon, rows: [{ label: 'Son 24 saatte', value: stats.messages.last24h }] },
+    { id: 'reports', title: 'Şikayetler', icon: FlagIcon, rows: [{ label: 'Açık', value: stats.reports.open, to: '/sikayetler' }] },
+    { id: 'explore', title: 'Keşfet', icon: CompassIcon, rows: [{ label: 'Gönderi', value: stats.explore.posts, to: '/icerik' }] },
+    { id: 'profile-photos', title: 'Profil fotoğrafları', icon: ImagesIcon, rows: [{ label: 'Toplam', value: stats.profilePhotos.total }] },
     ...premium,
+    ...ai,
   ]
 }
 
@@ -79,8 +104,8 @@ export function StatsPage() {
       {data ? (
         <div className="grid" aria-busy={loading}>
           {groupsOf(data).map((group) => (
-            <section key={group.title} className="card" aria-labelledby={`stat-${group.title}`}>
-              <h2 id={`stat-${group.title}`}>
+            <section key={group.id} className="card" aria-labelledby={`stat-${group.id}`}>
+              <h2 id={`stat-${group.id}`}>
                 <Ico as={group.icon} size={20} />
                 {group.title}
               </h2>
@@ -92,6 +117,7 @@ export function StatsPage() {
                   </div>
                 ))}
               </dl>
+              {group.note ? <p className="muted small">{group.note}</p> : null}
             </section>
           ))}
         </div>

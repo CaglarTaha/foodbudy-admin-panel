@@ -95,6 +95,34 @@ describe('Sayaçlar sayfası', () => {
     expect(screen.getByRole('link', { name: '7' }).getAttribute('href')).toBe('/sikayetler')
   })
 
+  it('yapay zekâ kartı (2026-12-03): son 24 saat sayaçları ve anlamı; kart adı başlıktan gelir', async () => {
+    installFetch({
+      'GET /admin/v1/stats': ok({ ...STATS, ai: { mealEstimates24h: 37, bodyTypes24h: 4, inputTokens24h: 123456, outputTokens24h: 7890 } }),
+    })
+    renderApp('/')
+    const card = (await screen.findByRole('heading', { name: 'Yapay zekâ (24 saat)' })).closest('section')!
+    const rows: Array<[string, string]> = [
+      ['Öğün tahmini', '37'],
+      ['Vücut tipi analizi', '4'],
+      ['Giriş token', '123.456'],
+      ['Çıkış token', '7.890'],
+    ]
+    for (const [label, value] of rows) {
+      expect(within(card).getByText(label).nextElementSibling?.textContent).toBe(value)
+    }
+    expect(within(card).getByText(/Kullanıcı ve içerik bilgisi gösterilmez/)).toBeTruthy()
+    // Kart kimlikleri boşluk içermez: boşluklu başlıklarda da `aria-labelledby` kartı adlandırır.
+    expect(screen.getByRole('region', { name: 'Yapay zekâ (24 saat)' })).toBe(card)
+    expect(screen.getByRole('region', { name: 'Profil fotoğrafları' })).toBeTruthy()
+  })
+
+  it('eski sunucu (ai alanı yok): yapay zekâ kartı çizilmez', async () => {
+    installFetch({ 'GET /admin/v1/stats': ok(STATS) })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Kullanıcılar' })
+    expect(screen.queryByRole('heading', { name: 'Yapay zekâ (24 saat)' })).toBeNull()
+  })
+
   it('hatada Türkçe bildirim ve "Yeniden dene" gösterir; yeniden denemek yükler', async () => {
     let attempt = 0
     installFetch({ 'GET /admin/v1/stats': () => (++attempt === 1 ? fail(500, 'INTERNAL') : ok(STATS)) })

@@ -18,6 +18,23 @@ export interface AdminStats {
   profilePhotos: { total: number }
   /** (2026-11-29) Premium toplamları. Eski sunucu sürümünde yoktur: arayüz alan yokken bölümü çizmez. */
   premium?: AdminPremiumStats
+  /** (2026-12-03) Premium yapay zekâ sayaçları (son 24 saat). Eski sunucu sürümünde yoktur: arayüz alan yokken kartı çizmez. */
+  ai?: AdminAiStats
+}
+
+/**
+ * Yapay zekâ sayaçları (foodbudy-backend docs/api-contract.md §8.6 `stats.ai`, §8.8). Kullanıcı/içerik bilgisi YOKTUR: yönetici kimsenin
+ * tahminini, vücut tipi sonucunu ya da fotoğrafını görmez.
+ */
+export interface AdminAiStats {
+  /** Son 24 saatte `ok` sonuçlanan öğün (kalori) tahmini çağrıları. */
+  mealEstimates24h: number
+  /** Son 24 saatte `ok` sonuçlanan vücut tipi analizleri. */
+  bodyTypes24h: number
+  /** Son 24 saatteki TÜM çağrıların (ret ve hata dahil, sayı biliniyorsa) giriş token toplamı. */
+  inputTokens24h: number
+  /** Son 24 saatteki TÜM çağrıların çıkış token toplamı. */
+  outputTokens24h: number
 }
 
 // ─── Premium (foodbudy-backend docs/api-contract.md §4 Entitlements, §8.6 yönetici uçları) ─────
@@ -105,7 +122,7 @@ export const REPORT_STATUSES = ['open', 'reviewed', 'actioned', 'dismissed'] as 
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
 export type ReportDecision = Exclude<ReportStatus, 'open'>
 export type ReportAction = 'none' | 'remove_content' | 'suspend_user'
-export type ReportTargetType = 'user' | 'meal' | 'comment' | 'message' | 'explore_post'
+export type ReportTargetType = 'user' | 'meal' | 'comment' | 'message' | 'explore_post' | 'explore_comment'
 
 export interface PartyRef {
   userId: string
@@ -117,8 +134,9 @@ export interface ReportTarget extends PartyRef {
 }
 
 /**
- * Şikayet edilen içerik. Türe göre farklı alanlar dolar (öğün / yorum / mesaj / Keşfet gönderisi); alanların hepsi
- * opsiyoneldir, çünkü kaldırılmış içerik yalnızca `{ type, id, removed: true }` döner.
+ * Şikayet edilen içerik. Türe göre farklı alanlar dolar (öğün / yorum / mesaj / Keşfet gönderisi / Keşfet yorumu); alanların
+ * hepsi opsiyoneldir, çünkü kaldırılmış içerik yalnızca `{ type, id, removed: true }` döner. İstisna Keşfet yorumu: şikayetli yorum
+ * silinmez, kullanıcılardan gizlenir; kaldırılmış olsa da (`removed: true`) metniyle inceleme için döner.
  */
 export interface ReportContent {
   type: string
@@ -127,8 +145,11 @@ export interface ReportContent {
   // öğün
   note?: string | null
   mealType?: string
-  // yorum, mesaj
+  // yorum, mesaj, Keşfet yorumu
   body?: string | null
+  // Keşfet yorumu (2026-12-03): gönderisi ve yazarı. Gönderi (sahibinin hesabıyla) silindiyse `postId` null'dır.
+  postId?: string | null
+  authorId?: string
   // mesaj (görsel dahil) ve Keşfet
   caption?: string | null
   kind?: string

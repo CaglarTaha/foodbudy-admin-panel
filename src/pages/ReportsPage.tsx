@@ -26,6 +26,12 @@ interface Pending {
   action: ReportAction
 }
 
+/** "İçeriği kaldır" onayında türe göre ne olacağı: Keşfet yorumu silinmez, kullanıcılardan gizlenir (metni inceleme için kalır). */
+function removeNote(targetType: string): string {
+  if (targetType === 'explore_comment') return 'Şikayet edilen Keşfet yorumu kaldırılır (hiçbir kullanıcıya görünmez; metni şikayet incelemesi için saklanır)'
+  return `Şikayet edilen ${targetTypeLabel(targetType).toLowerCase()} kaldırılır (metin "[removed]" olur, görsel dosyası silinir)`
+}
+
 export function ReportsPage() {
   useDocumentTitle('Şikayetler')
   const api = useApi()
@@ -201,10 +207,7 @@ export function ReportsPage() {
         onCancel={flow.cancel}
       >
         {pending?.action === 'remove_content' ? (
-          <p>
-            Şikayet edilen {targetTypeLabel(pending.report.targetType).toLowerCase()} kaldırılır (metin &quot;[removed]&quot; olur, görsel dosyası silinir) ve şikayet &quot;İşlem yapıldı&quot;
-            olarak kapatılır.
-          </p>
+          <p>{removeNote(pending.report.targetType)} ve şikayet &quot;İşlem yapıldı&quot; olarak kapatılır.</p>
         ) : (
           <p>
             {pending?.report.target?.displayName ?? 'Hedef kullanıcı'} askıya alınır, tüm oturumları kapatılır ve şikayet &quot;İşlem yapıldı&quot; olarak kapatılır. Kullanıcı giriş yapamaz.

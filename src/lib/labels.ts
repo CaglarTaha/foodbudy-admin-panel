@@ -27,6 +27,7 @@ const TARGET_TYPE: Record<string, string> = {
   comment: 'Yorum',
   message: 'Mesaj',
   explore_post: 'Keşfet gönderisi',
+  explore_comment: 'Keşfet yorumu',
 }
 
 const CONSENT_KIND: Record<string, string> = {
@@ -36,6 +37,9 @@ const CONSENT_KIND: Record<string, string> = {
   progress_data: 'İlerleme verisi',
   explore_sharing: 'Keşfet paylaşımı',
   chat_media_scanning: 'Fotoğraf tarama',
+  // (2026-12-03) Premium yapay zekâ açık rızaları (sözleşme §8.8).
+  meal_estimate: 'Kalori tahmini',
+  body_type_analysis: 'Vücut tipi analizi',
 }
 
 const USER_STATUS: Record<string, string> = { active: 'Etkin', suspended: 'Askıda' }
