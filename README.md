@@ -72,7 +72,8 @@ Yönetici anahtarı ASLA ortam dosyasına yazılmaz (`.env*` git'e girmez); giri
   olarak çizilir. `test/security/source.test.ts` bunları denetler.
 - **CSP ve başlıklar** (`public/_headers` + `index.html` meta; tek kaynak `config/csp.ts`): `default-src 'self'`, `script-src 'self'`,
   `style-src 'self'`, `connect-src` yalnızca API kökeni, `img-src 'self'` + API kökeni, `frame-ancestors 'none'`,
-  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HTML için `Cache-Control: no-store`, `noindex`.
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HTML için `Cache-Control: no-store`, `noindex`,
+  `Strict-Transport-Security: max-age=31536000; includeSubDomains` (GI-2; `preload` yok: preload kök alan adında yönetilir).
   **Görseller** (moderatör kapsamlı imzalı adresler) API'nin `PUBLIC_BASE_URL` kökeninden gelir. **API kökeni (`VITE_API_BASE`) ile
   `PUBLIC_BASE_URL` AYNI olmalıdır**; aksi halde (ör. medya ayrı bir CDN/depo kökenine taşınırsa) `img-src` o kökene de açılmalıdır
   (`config/csp.ts`), yoksa görseller sessizce "yüklenemedi" olur. Ayrıca görsel API'nin kökeninden, panelin kökeninden FARKLI bir

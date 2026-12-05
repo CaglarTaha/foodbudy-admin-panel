@@ -102,6 +102,16 @@ describe('public/_headers', () => {
     expect(rendered).toMatch(/Permissions-Policy: .*camera=\(\)/)
   })
 
+  // (GI-2) Yönetici anahtarı bu sayfada yazılır: tarayıcı paneli yalnızca HTTPS'ten açmalı. Değer API ile aynı (1 yıl, alt alanlar); `preload`
+  // kök alan adında yönetilir, alt alanın başlığına eklenmez.
+  it('HSTS her yolda tanımlıdır: 1 yıl, includeSubDomains, preload yok', () => {
+    const [all] = rendered.split(/^\/assets\/\*$/m)
+    const lines = all!.split('\n').filter((l) => l.trim().startsWith('Strict-Transport-Security:'))
+    expect(lines).toHaveLength(1)
+    expect(lines[0]!.trim()).toBe('Strict-Transport-Security: max-age=31536000; includeSubDomains')
+    expect(rendered).not.toMatch(/Strict-Transport-Security:.*preload/)
+  })
+
   it('HTML (her yol) no-store, yalnızca sürümlü /assets/* uzun önbellek alır', () => {
     const [all, assets] = rendered.split(/^\/assets\/\*$/m)
     expect(all).toMatch(/\n\s+Cache-Control: no-store/)

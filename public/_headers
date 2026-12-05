@@ -1,6 +1,10 @@
 # Cloudflare Workers statik varlıkları: yanıt başlıkları (`npm run build` API kökeni yer tutucusunu gerçek değerle doldurur).
 # CSP politikasının tek kaynağı config/csp.ts'tir; test/security/headers.test.ts bu dosyanın onunla aynı olduğunu denetler.
+# (GI-2) HSTS: panel yalnızca HTTPS'ten açılır; yönetici anahtarı yazılan sayfaya düz http ilk istek penceresi kalmasın (1 yıl, alt alanlar
+# dahil; api.foodbudy.com ile aynı değer). `preload` yönergesi bilerek YOK: preload listesi alt alan değil kök alan adı (foodbudy.com)
+# düzeyinde yönetilir; bu alt alan için ayrı bir preload uygunluğu iddia edilmez.
 /*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' %API_ORIGIN%; connect-src %API_ORIGIN%; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
