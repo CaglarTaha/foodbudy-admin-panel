@@ -183,6 +183,29 @@ export interface PatchReportBody {
   action?: ReportAction
 }
 
+/**
+ * `GET /admin/v1/reports` sorgusu (API sözleşmesi, yorum/sayfalama dalgası §7). Yeni sunucu `{ items, nextCursor }` döner ve sıra
+ * `(createdAt, id)` artandır (açık kuyruk en eskiden başlar). Eski sunucu düz dizi + `offset` döner; panel bunu `o:<ofset>` imleciyle
+ * taklit eder (yedek bir sürüm daha korunur).
+ */
+export interface ListReportsParams {
+  status?: ReportStatus
+  /** Yalnız bu kullanıcı HAKKINDAKİ şikayetler (UUID). Eski sunucu tanımaz; panel dizi yanıtında süzgeci kendisi uygular. */
+  targetUserId?: string
+  /** Sunucunun gerçek (opak) imleci ya da eski sunucu için `o:<ofset>`; ilk sayfada yok. */
+  cursor?: string
+  limit?: number
+}
+
+/** `listReports` sonucu: sayfa zarfı + eski sunucuda kullanıcı süzgecinin istemcide uygulandığı bilgisi. */
+export interface AdminReportsPage extends Page<AdminReport> {
+  /**
+   * Eski sunucu `targetUserId`yi tanımadı (tüm kuyruğu döndü); süzgeç bu sayfaya istemcide uygulandı. Sayfa seyrek ya da boş
+   * olabilir ama devamında eşleşme olabilir: arayüz bunu söyler. Yeni sunucuda hiç gelmez.
+   */
+  clientFiltered?: true
+}
+
 // ─── Kullanıcılar ────────────────────────────────────────────────────────────
 
 export type UserStatus = 'active' | 'suspended'

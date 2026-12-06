@@ -4,16 +4,17 @@ import type {
   AdminExplorePost,
   AdminProfilePhoto,
   AdminReport,
+  AdminReportsPage,
   AdminStats,
   AdminUserDetail,
   AdminUserListItem,
   AdminUserPremium,
   ExplorePostStatus,
+  ListReportsParams,
   Page,
   PatchReportBody,
   PaywallSettingResult,
   PremiumGrantBody,
-  ReportStatus,
   UserStatus,
 } from './types'
 
@@ -25,8 +26,11 @@ interface Signal {
 }
 
 /**
- * Mevcut `/reports` ucu imleç DEĞİL `offset` kullanır ve düz dizi döner; arayüz tek bir sayfalama biçimi bilsin diye
- * `o:<offset>` biçiminde yapay bir imleç üretilir. Sunucu ileride `{ items, nextCursor }` dönerse o imleç olduğu gibi kullanılır.
+ * `/reports` sayfalaması iki biçimi tanır:
+ * - Yeni sunucu `{ items, nextCursor }` döner; gerçek (opak, base64url) imleç OLDUĞU GİBİ `cursor` ile gider, `offset` GİTMEZ
+ *   (sunucu `offset` görürse eski kipe geçer).
+ * - Eski sunucu `offset` kullanır ve düz dizi döner (yedek bir sürüm daha korunur): arayüz tek bir sayfalama biçimi bilsin diye
+ *   `o:<offset>` biçiminde yapay bir imleç üretilir. Gerçek imleç base64url olduğundan `:` içermez; iki biçim karışmaz.
  */
 const OFFSET_PREFIX = 'o:'
 
@@ -34,13 +38,23 @@ export function offsetCursor(offset: number): string {
   return `${OFFSET_PREFIX}${offset}`
 }
 
+/** İmleç eski sunucunun ofset yedeği mi (`o:<offset>`)? Ofset kayması telafisi yalnız bu durumda anlamlıdır. */
+export function isOffsetCursor(cursor: string | null | undefined): cursor is string {
+  return typeof cursor === 'string' && cursor.startsWith(OFFSET_PREFIX)
+}
+
 function parseOffsetCursor(cursor: string | undefined): { offset?: number; cursor?: string } {
   if (!cursor) return {}
-  if (cursor.startsWith(OFFSET_PREFIX)) {
+  if (isOffsetCursor(cursor)) {
     const offset = Number(cursor.slice(OFFSET_PREFIX.length))
     return Number.isInteger(offset) && offset >= 0 ? { offset } : {}
   }
   return { cursor }
+}
+
+/** `o:<offset>` imlecinin ofseti; gerçek imleçte ya da biçimsizse `undefined`. */
+export function offsetOfCursor(cursor: string | null | undefined): number | undefined {
+  return isOffsetCursor(cursor) ? parseOffsetCursor(cursor).offset : undefined
 }
 
 function normalizePage<T>(data: unknown): Page<T> {
@@ -60,14 +74,28 @@ export function createAdminApi(http: HttpClient) {
 
     stats: ({ signal }: Signal = {}) => get<AdminStats>('/stats', { signal }),
 
-    async listReports(params: { status?: ReportStatus; cursor?: string; limit?: number } & Signal = {}): Promise<Page<AdminReport>> {
+    /**
+     * Şikayetler (sözleşme §7): `status` ve `targetUserId` süzgeçleri; ilk sayfada imleç de ofset de gitmez. Sonraki sayfa yalnız
+     * `nextCursor !== null` iken istenir (`usePagedList`); yeni sunucu son sayfada `null` döndüğünden boş fazladan istek olmaz.
+     */
+    async listReports(params: ListReportsParams & Signal = {}): Promise<AdminReportsPage> {
       const limit = params.limit ?? PAGE_SIZE
       const where = parseOffsetCursor(params.cursor)
-      const data = await get<unknown>('/reports', { query: { status: params.status, limit, offset: where.offset, cursor: where.cursor }, signal: params.signal })
+      const targetUserId = params.targetUserId?.trim().toLowerCase() || undefined
+      const data = await get<unknown>('/reports', {
+        query: { status: params.status, targetUserId, limit, offset: where.offset, cursor: where.cursor },
+        signal: params.signal,
+      })
       if (Array.isArray(data)) {
-        const items = data as AdminReport[]
-        const nextOffset = (where.offset ?? 0) + items.length
-        return { items, nextCursor: items.length >= limit ? offsetCursor(nextOffset) : null }
+        // ESKİ sunucu (bir sürüm korunur): düz dizi + ofset; sonraki sayfa "dolu sayfa geldiyse devamı olabilir" diye tahmin edilir.
+        // Eski sunucu `targetUserId`yi tanımaz (bilinmeyen sorgu alanını atıp tüm kuyruğu döner): süzgeç burada uygulanır.
+        // Ofset HAM satır sayısıyla ilerler: süzülüp gizlenen satırlar da sunucudaki sırada yer kaplar.
+        const raw = data as AdminReport[]
+        const nextOffset = (where.offset ?? 0) + raw.length
+        const nextCursor = raw.length >= limit ? offsetCursor(nextOffset) : null
+        if (!targetUserId) return { items: raw, nextCursor }
+        // Sayfa seyrek ya da boş olabilir (devamında eşleşme olabilir): `clientFiltered` ile arayüz "şikayet yok" demek yerine bunu söyler.
+        return { items: raw.filter((r) => r.target?.userId.toLowerCase() === targetUserId), nextCursor, clientFiltered: true }
       }
       return normalizePage<AdminReport>(data)
     },

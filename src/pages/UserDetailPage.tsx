@@ -13,6 +13,7 @@ import { consentKindLabel, planLabel, reportReasonLabel, reportStatusLabel, user
 import { useConfirmFlow } from '../lib/useConfirmFlow'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useLoad } from '../lib/useLoad'
+import { reportsAboutUserPath } from './ReportsPage'
 
 export function UserDetailPage() {
   const { id = '' } = useParams()
@@ -169,6 +170,13 @@ function UserDetail({ id }: { id: string }) {
               </ul>
             )}
             <p className="small">
+              {/* Sunucu yalnız son birkaç şikayeti (bugün 10) gönderir: fazlası varsa tamamı, tüm durumlarla şikayetler sayfasında. */}
+              {detail.counts.reportsAgainst > detail.recentReportsAgainst.length ? (
+                <>
+                  <Link to={reportsAboutUserPath(id)}>Tüm şikayetleri gör ({formatNumber(detail.counts.reportsAgainst)})</Link>
+                  {' · '}
+                </>
+              ) : null}
               <Link to="/sikayetler">Şikayet kuyruğuna git</Link>
             </p>
           </section>
