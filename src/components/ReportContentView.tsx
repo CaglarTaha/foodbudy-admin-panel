@@ -1,7 +1,9 @@
-import type { AdminReport } from '../api/types'
+import type { AdminReport, ReportContent } from '../api/types'
 import { formatDateTime } from '../lib/format'
 import { mealTypeLabel, postStatusLabel, targetTypeLabel } from '../lib/labels'
+import { isReplyContent, replyParent } from '../lib/replyContext'
 import { CopyableId } from './CopyableId'
+import { Badge } from './feedback'
 import { SafeImage } from './SafeImage'
 
 /** Tam kimliği gösterilen içerik türleri: moderatör bunları kimlikle kaldırır (İçerik sayfası). */
@@ -13,14 +15,35 @@ const IDENTIFIED_TYPES: Record<string, string> = { message: 'Mesaj kimliği', ex
  */
 const KEPT_FOR_REVIEW = new Set(['explore_comment'])
 
+/**
+ * Yanıtlanan (kök) yorumun bağlamı (2026-12-06, YAN): kısa alıntı ya da "silinmiş" notu. Alıntı kullanıcı metnidir: React
+ * kaçışlar, HTML olarak yorumlanmaz.
+ */
+function ReplyParentView({ content }: { content: ReportContent }) {
+  const parent = replyParent(content)
+  if (parent.kind === 'deleted') return <p className="small muted reply-parent-missing">Yanıtlanan yorum silinmiş.</p>
+  if (parent.kind === 'unknown') return null
+  return (
+    <figure className="reply-parent">
+      <figcaption className="small muted">{parent.removed ? 'Yanıtlanan yorum (kaldırılmış; kullanıcılar metnini görmüyor):' : 'Yanıtlanan yorum:'}</figcaption>
+      <blockquote className="reply-quote content-text">{parent.excerpt}</blockquote>
+    </figure>
+  )
+}
+
 /** Şikayet edilen içeriğin özeti. Metinler React tarafından kaçışlanır (HTML olarak yorumlanmaz). */
 export function ReportContentView({ report }: { report: AdminReport }) {
   const content = report.content
   if (!content) {
     return <p className="muted small">İçerik bilgisi yok (hedef hesap silinmiş olabilir).</p>
   }
-  const keptForReview = content.removed === true && KEPT_FOR_REVIEW.has(content.type) && typeof content.body === 'string'
-  if (content.removed && !keptForReview) {
+  // Canlı yorumun metni en az 1 karakterdir; boş metin yalnızca temizlenmiş yer tutucuda olur (şema: `deleted_at` → `body = ''`).
+  const keptForReview = content.removed === true && KEPT_FOR_REVIEW.has(content.type) && typeof content.body === 'string' && content.body !== ''
+  // (2026-12-06, YAN) Silinmiş ama yanıt satırları olduğu için duran Keşfet yorumu (yer tutucu): metni temizlenmiş. Sözleşme
+  // `body: null` der; sunucu sütunun değerini (`''`) dönerse de aynı kabul edilir (metinsiz "Kaldırıldı" kartı çizilmez).
+  // Satır hiç yoksa sunucu `body` alanını hiç göndermez (`{ type, id, removed: true }`): o durum "zaten kaldırılmış" kalır.
+  const textCleared = content.removed === true && KEPT_FOR_REVIEW.has(content.type) && (content.body === null || content.body === '')
+  if (content.removed && !keptForReview && !textCleared) {
     return <p className="muted small">{targetTypeLabel(content.type)} zaten kaldırılmış ya da silinmiş.</p>
   }
   const text = content.body ?? content.note ?? null
@@ -29,6 +52,7 @@ export function ReportContentView({ report }: { report: AdminReport }) {
   const fullId = content.id || report.targetId
   // Keşfet yorumunda gönderi ve yazar kimlikleri de (öğün yorumu davranışı değişmez).
   const exploreComment = content.type === 'explore_comment'
+  const reply = isReplyContent(content)
   return (
     <div className="content-box">
       <p className="small muted">
@@ -36,16 +60,31 @@ export function ReportContentView({ report }: { report: AdminReport }) {
         {content.mealType ? ` · ${mealTypeLabel(content.mealType)}` : ''}
         {content.status ? ` · ${postStatusLabel(content.status === 'active' ? 'published' : content.status)}` : ''}
         {keptForReview ? ` · ${postStatusLabel('removed')}` : ''}
+        {textCleared ? ' · Silindi' : ''}
         {content.createdAt || content.eatenAt ? ` · ${formatDateTime(content.createdAt ?? content.eatenAt)}` : ''}
+        {reply ? (
+          <>
+            {' '}
+            <Badge tone="neutral">Yanıt</Badge>
+          </>
+        ) : null}
       </p>
+      {reply ? <ReplyParentView content={content} /> : null}
       {text ? <p className="content-text">{text}</p> : null}
       {keptForReview ? <p className="small muted">Kullanıcılara görünmüyor; şikayet incelemesi için saklanıyor.</p> : null}
+      {textCleared ? (
+        <p className="small muted">
+          Metin temizlendi: yorum silinmiş; satır yanıtları için duruyor. Canlı yanıtı varsa kullanıcılar yerinde &quot;Bu yorum silindi&quot; yer tutucusunu görür.
+        </p>
+      ) : null}
       {content.caption ? <p className="content-text">{content.caption}</p> : null}
       {imageUrl ? <SafeImage src={imageUrl} alt="Şikayet edilen görsel" width={content.width} height={content.height} linkLabel="Tam boyutu aç" /> : null}
       {idLabel && fullId ? <CopyableId value={fullId} label={idLabel} /> : null}
+      {exploreComment && reply ? <CopyableId value={content.parentId} label="Yanıtlanan yorum kimliği" /> : null}
       {exploreComment && content.postId ? <CopyableId value={content.postId} label="Gönderi kimliği" /> : null}
       {exploreComment && content.postId === null ? <p className="small muted">Gönderi silinmiş; yorum şikayet incelemesi için gönderisiz saklanıyor.</p> : null}
       {exploreComment && content.authorId ? <CopyableId value={content.authorId} label="Yazar kimliği" /> : null}
+      {exploreComment && content.authorId === null ? <p className="small muted">Yazarın hesabı silinmiş.</p> : null}
     </div>
   )
 }

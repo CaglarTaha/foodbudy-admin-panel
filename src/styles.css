@@ -312,6 +312,21 @@ main:focus {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Yorum yanıtı bağlamı (2026-12-06): yanıtlanan yorumun kısa alıntısı. */
+.reply-parent {
+  margin: 0 0 0.75rem;
+}
+.reply-parent figcaption {
+  margin-bottom: 4px;
+}
+.reply-quote {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--teal-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--white);
+  color: var(--teal-mid);
+}
 .post {
   display: grid;
   grid-template-columns: auto 1fr;

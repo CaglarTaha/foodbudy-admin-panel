@@ -12,6 +12,7 @@ import { useApi } from '../lib/auth'
 import { formatDateTime, isUuid, shortId } from '../lib/format'
 import { reportActionLabel, reportReasonLabel, reportStatusLabel, targetTypeLabel } from '../lib/labels'
 import { MESSAGE_PARAM } from '../lib/contentLinks'
+import { removeNote, threadNote } from '../lib/replyContext'
 import { useConfirmFlow } from '../lib/useConfirmFlow'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { usePagedList } from '../lib/useLoad'
@@ -32,12 +33,6 @@ interface Pending {
   report: AdminReport
   decision: ReportDecision
   action: ReportAction
-}
-
-/** "İçeriği kaldır" onayında türe göre ne olacağı: Keşfet yorumu silinmez, kullanıcılardan gizlenir (metni inceleme için kalır). */
-function removeNote(targetType: string): string {
-  if (targetType === 'explore_comment') return 'Şikayet edilen Keşfet yorumu kaldırılır (hiçbir kullanıcıya görünmez; metni şikayet incelemesi için saklanır)'
-  return `Şikayet edilen ${targetTypeLabel(targetType).toLowerCase()} kaldırılır (metin "[removed]" olur, görsel dosyası silinir)`
 }
 
 export function ReportsPage() {
@@ -149,6 +144,8 @@ export function ReportsPage() {
       ? 'Bu kullanıcı hakkında bu süzgeçte şikayet yok.'
       : 'Bu süzgeçte şikayet yok.'
   const pending = flow.pending
+  // (2026-12-06, YAN) Kaldırmanın yorum dizisine etkisi (yanıt mı, yanıtı olabilecek üst düzey yorum mu); eski sunucuda yok.
+  const pendingThreadNote = pending?.action === 'remove_content' ? threadNote(pending.report) : null
   return (
     <>
       <PageHeader title="Şikayetler">
@@ -314,7 +311,10 @@ export function ReportsPage() {
         onCancel={flow.cancel}
       >
         {pending?.action === 'remove_content' ? (
-          <p>{removeNote(pending.report.targetType)} ve şikayet &quot;İşlem yapıldı&quot; olarak kapatılır.</p>
+          <>
+            <p>{removeNote(pending.report, targetTypeLabel(pending.report.targetType))} ve şikayet &quot;İşlem yapıldı&quot; olarak kapatılır.</p>
+            {pendingThreadNote ? <p className="small">{pendingThreadNote}</p> : null}
+          </>
         ) : (
           <p>
             {pending?.report.target?.displayName ?? 'Hedef kullanıcı'} askıya alınır, tüm oturumları kapatılır ve şikayet &quot;İşlem yapıldı&quot; olarak kapatılır. Kullanıcı giriş yapamaz.

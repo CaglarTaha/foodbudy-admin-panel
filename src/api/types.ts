@@ -137,19 +137,35 @@ export interface ReportTarget extends PartyRef {
  * Şikayet edilen içerik. Türe göre farklı alanlar dolar (öğün / yorum / mesaj / Keşfet gönderisi / Keşfet yorumu); alanların
  * hepsi opsiyoneldir, çünkü kaldırılmış içerik yalnızca `{ type, id, removed: true }` döner. İstisna Keşfet yorumu: şikayetli yorum
  * silinmez, kullanıcılardan gizlenir; kaldırılmış olsa da (`removed: true`) metniyle inceleme için döner.
+ *
+ * (2026-12-06, YAN; foodbudy-backend docs/api-contract.md §8.6, §6.4) Yorum yanıtı yeni bir hedef türü DEĞİLDİR: `comment` ve
+ * `explore_comment` içeriklerine (yorum satırı varken) `parentId`, `parentExcerpt`, `parentRemoved` eklenir. Eski sunucu bu alanları
+ * göndermez: arayüz alan yokken yanıt bağlamını hiç çizmez.
  */
 export interface ReportContent {
   type: string
   id: string
+  /** Keşfet yorumunda (2026-12-06, YAN) `removed_at` YA DA `deleted_at` doluysa `true`. */
   removed?: boolean
   // öğün
   note?: string | null
   mealType?: string
-  // yorum, mesaj, Keşfet yorumu
+  // yorum, mesaj, Keşfet yorumu. (2026-12-06, YAN) Keşfet yorumunun metni temizlenmişse (yer tutucu, `deleted_at`) `null`.
   body?: string | null
   // Keşfet yorumu (2026-12-03): gönderisi ve yazarı. Gönderi (sahibinin hesabıyla) silindiyse `postId` null'dır.
   postId?: string | null
-  authorId?: string
+  /** Yorumun yazarı. (2026-12-06, YAN) Keşfet'te yazarının hesabı silinmiş yer tutucuda `null`. */
+  authorId?: string | null
+  // öğün yorumu: öğünü ve eşleşmesi
+  mealId?: string
+  matchId?: string
+  // (2026-12-06, YAN) yorum yanıtı bağlamı: yalnızca `comment` / `explore_comment` içeriklerinde, yorum satırı varken.
+  /** Yanıtsa KÖK (üst düzey) yorumun kimliği; üst düzey yorumda `null`. Dolu → "Yanıt". */
+  parentId?: string | null
+  /** Kökün metninin ilk 80 kod noktası (kısaltıldıysa sonunda `…`); kökün metni yoksa (temizlenmiş ya da satır yok) `null`. */
+  parentExcerpt?: string | null
+  /** Kök canlı değil (silinmiş, kaldırılmış) ya da yok. */
+  parentRemoved?: boolean
   // mesaj (görsel dahil) ve Keşfet
   caption?: string | null
   kind?: string
