@@ -155,7 +155,7 @@ describe('Kullanıcı ayrıntısı: Premium bölümü', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Premium verilsin mi?' })
     expect(within(dialog).getByText(/Ayşe adlı kullanıcıya 7 gün \(168 saat\) yönetici Premium/)).toBeTruthy()
     // (2026-12-03) Onay metni yeni Premium faydalarını sayar.
-    expect(within(dialog).getByText(/sınırsız buddy, Premium rozeti ve yapay zekâ\s+özellikleri: öğün tahmini ve vücut tipi analizi/)).toBeTruthy()
+    expect(within(dialog).getByText(/sınırsız buddy, Premium rozeti ve yapay zekâ\s+özellikleri: günde daha fazla öğün tahmini ve vücut tipi analizi/)).toBeTruthy()
     expect(within(dialog).getByText(/Geri alınabilir/)).toBeTruthy()
     expect(f.find('POST', P)).toHaveLength(0)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Premium ver' }))
