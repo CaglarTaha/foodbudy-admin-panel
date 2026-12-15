@@ -20,7 +20,109 @@ export interface AdminStats {
   premium?: AdminPremiumStats
   /** (2026-12-03) Premium yapay zekâ sayaçları (son 24 saat). Eski sunucu sürümünde yoktur: arayüz alan yokken kartı çizmez. */
   ai?: AdminAiStats
+  /** (2026-12-15) Telefon doğrulaması: son 24 saatte SMS, doğrulanmış kullanıcı, sağlayıcı ve kalan kredi (okunamazsa null). */
+  phone?: { sms24h: number; verifiedUsers: number; provider: 'verimor' | 'log' | 'none' | string; smsBalance: number | null }
 }
+
+/** (2026-12-15) `GET /stats/daily`: UTC günleri, eksik gün sıfırla doldurulmuş. */
+export interface AdminDailyPoint {
+  day: string
+  signups: number
+  meals: number
+  messages: number
+  matches: number
+}
+
+// ─── (2026-12-15) Kişi hesapları, ayarlar, duyurular, izin listesi, yorumlar ───────────────────
+
+export type AdminRole = 'owner' | 'moderator'
+
+export interface AdminAccount {
+  id: string
+  email: string
+  displayName: string
+  role: AdminRole
+  totpEnabled: boolean
+  mustChangePassword: boolean
+  disabled: boolean
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+/** `GET /auth/me`: anahtarla girişte `admin` null ve rol `owner`. */
+export interface AdminMe {
+  via: 'session' | 'key'
+  role: AdminRole
+  admin: AdminAccount | null
+  keyName?: string
+}
+
+export type AdminLoginStart = { step: 'totp'; challenge: string } | { step: 'enroll'; challenge: string; secret: string; otpauthUrl: string }
+
+export interface AdminSessionResult {
+  token: string
+  expiresAt: string
+  admin: AdminAccount
+}
+
+export interface AdminAccountWithPassword {
+  admin: AdminAccount
+  /** Yalnızca bir kez gösterilir. */
+  temporaryPassword?: string
+}
+
+export type SettingValue = boolean | string | number
+
+export interface AdminSetting {
+  key: string
+  kind: 'boolean' | 'enum' | 'int'
+  values?: string[]
+  min?: number
+  max?: number
+  value: SettingValue
+  envValue: SettingValue
+  override: SettingValue | null
+  updatedAt: string | null
+  /** Açmayı engelleyen eksikler (Türkçe). */
+  blockers: string[]
+  notes: string[]
+}
+
+export interface AdminAnnouncement {
+  id: string
+  titleTr: string
+  bodyTr: string
+  titleEn: string
+  bodyEn: string
+  createdBy: string
+  status: 'queued' | 'sending' | 'done' | 'cancelled'
+  recipients: number
+  delivered: number
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+}
+
+export interface AllowlistEntry {
+  email: string
+  note: string | null
+  addedBy: string
+  createdAt: string
+}
+
+export interface AdminExploreComment {
+  id: string
+  postId: string | null
+  parentId: string | null
+  authorId: string | null
+  authorDisplayName: string | null
+  body: string
+  status: 'published' | 'removed'
+  removedReason: string | null
+  createdAt: string
+}
+
+export type KvkkDeleteReason = 'kvkk_request' | 'email_request' | 'other'
 
 /**
  * Yapay zekâ sayaçları (foodbudy-backend docs/api-contract.md §8.6 `stats.ai`, §8.8). Kullanıcı/içerik bilgisi YOKTUR: yönetici kimsenin
@@ -122,7 +224,7 @@ export const REPORT_STATUSES = ['open', 'reviewed', 'actioned', 'dismissed'] as 
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
 export type ReportDecision = Exclude<ReportStatus, 'open'>
 export type ReportAction = 'none' | 'remove_content' | 'suspend_user'
-export type ReportTargetType = 'user' | 'meal' | 'comment' | 'message' | 'explore_post' | 'explore_comment'
+export type ReportTargetType = 'user' | 'meal' | 'comment' | 'message' | 'explore_post' | 'explore_comment' | 'ai_result'
 
 export interface PartyRef {
   userId: string
@@ -144,7 +246,10 @@ export interface ReportTarget extends PartyRef {
  */
 export interface ReportContent {
   type: string
-  id: string
+  /** Yapay zekâ sonucu bildiriminde (`ai_result`) yoktur. */
+  id?: string
+  /** (2026-12-13) `ai_result`: hangi özellik bildirildi. Sonuç değerleri ve fotoğraf panele HİÇ gelmez (sözleşme §8.6). */
+  feature?: 'meal_estimate' | 'body_type'
   /** Keşfet yorumunda (2026-12-06, YAN) `removed_at` YA DA `deleted_at` doluysa `true`. */
   removed?: boolean
   // öğün
@@ -270,6 +375,12 @@ export interface AdminUserDetail {
   recentReportsAgainst: ReportAgainst[]
   /** (2026-11-29) Eski sunucu sürümünde yoktur: arayüz alan yokken Premium eylemlerini göstermez. */
   premium?: AdminUserPremium
+  /** (2026-12-15) Aşağıdaki alanlar eski sunucuda yoktur: arayüz alan yokken bölümü çizmez. Numaranın tamamı gelmez (maskeli). */
+  phone?: { verified: boolean; masked: string | null; verifiedAt: string | null }
+  authMethods?: Array<'password' | 'google' | 'apple'>
+  sessions?: Array<{ platform: string | null; startedAt: string; lastRefreshAt: string }>
+  devices?: Array<{ platform: string; lastSeenAt: string }>
+  purchaseAcknowledgements?: Array<{ productId: string; version: string; platform: string | null; appVersion: string | null; acceptedAt: string }>
 }
 
 export interface AdminProfilePhoto {

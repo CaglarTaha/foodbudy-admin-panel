@@ -17,7 +17,8 @@ describe('Kullanıcılar sayfası', () => {
     expect(within(table).getByText('Askıda')).toBeTruthy()
     expect(within(table).getByText('Etkin')).toBeTruthy()
     // Düz e-posta hiçbir yerde yoktur ve e-posta ile arama yapılamayacağı belirtilir.
-    expect(screen.getByText(/E-posta ile arama yapılamaz/)).toBeTruthy()
+    // Paylaşılan anahtar = sahip: KVKK başvurusu için tam e-posta/telefonla arama ipucu görünür.
+    expect(screen.getByText(/TAM e-posta ya da telefon/)).toBeTruthy()
   })
 
   it('arama: sorguyu kırpıp gönderir, durum süzgecini ekler, sonuç yoksa boş durum gösterir', async () => {
@@ -88,7 +89,7 @@ describe('Kullanıcı ayrıntısı', () => {
     const f = installFetch({})
     renderApp('/kullanicilar/bu-bir-kimlik-degil')
     expect(screen.getByText('Geçersiz kullanıcı kimliği.')).toBeTruthy()
-    expect(f.fn).not.toHaveBeenCalled()
+    expect(f.calls).toHaveLength(0)
   })
 
   it('kullanıcı bulunamazsa Türkçe hata gösterir', async () => {

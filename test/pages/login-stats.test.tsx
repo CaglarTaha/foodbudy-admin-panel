@@ -12,16 +12,23 @@ const STATS = {
   profilePhotos: { total: 410 },
 }
 
+/** Giriş ekranı varsayılan olarak kişi hesabı sekmesiyle açılır (2026-12-15); anahtar alanı için ikinci sekmeye geçilir. */
+function keyField(): HTMLInputElement {
+  const tab = screen.queryByRole('tab', { name: /Yönetici anahtarıyla/ })
+  if (tab && tab.getAttribute('aria-selected') !== 'true') fireEvent.click(tab)
+  return screen.getByLabelText('Yönetici anahtarı') as HTMLInputElement
+}
+
 describe('Giriş sayfası', () => {
   it('oturum yokken korumalı sayfalardan giriş ekranına yönlendirir', () => {
     renderApp('/kullanicilar', { key: null })
     expect(screen.getByRole('heading', { name: 'Foodbudy Yönetim' })).toBeTruthy()
-    expect(screen.getByLabelText('Yönetici anahtarı')).toBeTruthy()
+    expect(keyField()).toBeTruthy()
   })
 
   it('anahtar alanı parola türündedir, otomatik tamamlama kapalıdır', () => {
     renderApp('/giris', { key: null })
-    const input = screen.getByLabelText('Yönetici anahtarı') as HTMLInputElement
+    const input = keyField()
     expect(input.type).toBe('password')
     expect(input.getAttribute('autocomplete')).toBe('off')
     expect(input.getAttribute('spellcheck')).toBe('false')
@@ -30,7 +37,7 @@ describe('Giriş sayfası', () => {
   it('yanlış anahtarda Türkçe hata gösterir, anahtarı ekranda ve depoda tutmaz', async () => {
     installFetch({ 'GET /admin/v1/stats': fail(401, 'UNAUTHORIZED', 'Invalid admin key') })
     const { container } = renderApp('/giris', { key: null })
-    fireEvent.change(screen.getByLabelText('Yönetici anahtarı'), { target: { value: TEST_KEY } })
+    fireEvent.change(keyField(), { target: { value: TEST_KEY } })
     fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Yönetici anahtarı geçersiz ya da bu ağdan erişime izin yok.')
@@ -42,7 +49,7 @@ describe('Giriş sayfası', () => {
   it('ağ hatasında anahtarın reddedildiği söylenmez', async () => {
     installFetch({ 'GET /admin/v1/stats': () => Promise.reject(new TypeError('Failed to fetch')) })
     renderApp('/giris', { key: null })
-    fireEvent.change(screen.getByLabelText('Yönetici anahtarı'), { target: { value: TEST_KEY } })
+    fireEvent.change(keyField(), { target: { value: TEST_KEY } })
     fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Sunucuya ulaşılamadı')
   })
@@ -50,7 +57,7 @@ describe('Giriş sayfası', () => {
   it('doğru anahtarla girer, sayaçlar sayfasını açar ve anahtarı yalnızca sessionStorage a yazar', async () => {
     installFetch({ 'GET /admin/v1/stats': ok(STATS) })
     renderApp('/giris', { key: null })
-    fireEvent.change(screen.getByLabelText('Yönetici anahtarı'), { target: { value: `  ${TEST_KEY}  ` } })
+    fireEvent.change(keyField(), { target: { value: `  ${TEST_KEY}  ` } })
     fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }))
     expect(await screen.findByRole('heading', { name: 'Sayaçlar' })).toBeTruthy()
     expect(window.sessionStorage.getItem(SESSION_KEY)).toBe(TEST_KEY)
@@ -59,13 +66,14 @@ describe('Giriş sayfası', () => {
 
   it('anahtar boşken gönder düğmesi kapalıdır', () => {
     renderApp('/giris', { key: null })
+    keyField()
     expect((screen.getByRole('button', { name: 'Giriş yap' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('sunucu anahtarı sonradan reddederse giriş ekranına döner ve nedeni söyler', async () => {
     installFetch({ 'GET /admin/v1/stats': fail(401, 'UNAUTHORIZED') })
     renderApp('/')
-    expect(await screen.findByText(/Sunucu yönetici anahtarını reddetti/)).toBeTruthy()
+    expect(await screen.findByText(/Sunucu oturumu ya da yönetici anahtarını reddetti/)).toBeTruthy()
     expect(window.sessionStorage.getItem(SESSION_KEY)).toBeNull()
   })
 
@@ -74,7 +82,8 @@ describe('Giriş sayfası', () => {
     renderApp('/')
     await screen.findByRole('heading', { name: 'Sayaçlar' })
     fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }))
-    expect(await screen.findByLabelText('Yönetici anahtarı')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Foodbudy Yönetim' })).toBeTruthy()
+    expect(keyField()).toBeTruthy()
     expect(window.sessionStorage.getItem(SESSION_KEY)).toBeNull()
   })
 })
@@ -140,7 +149,7 @@ describe('Sayaçlar sayfası', () => {
     renderApp('/')
     await screen.findByRole('heading', { name: 'Sayaçlar' })
     const nav = screen.getByRole('navigation', { name: 'Ana menü' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Sayaçlar', 'Şikayetler', 'Kullanıcılar', 'İçerik', 'Denetim izi'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Sayaçlar', 'Şikayetler', 'Kullanıcılar', 'İçerik', 'Yorumlar', 'Duyurular', 'Ayarlar', 'Yöneticiler', 'Denetim izi'])
     expect(within(nav).getByRole('link', { name: 'Sayaçlar' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'İçeriğe geç' }).getAttribute('href')).toBe('#main')
   })
@@ -152,7 +161,7 @@ describe('Geri yüklenen eski oturum', () => {
     window.sessionStorage.setItem(ACTIVITY_KEY, String(Date.now() - 16 * 60 * 1000))
     const f = installFetch({})
     renderApp('/kullanicilar', { key: null })
-    expect(screen.getByLabelText('Yönetici anahtarı')).toBeTruthy()
+    expect(keyField()).toBeTruthy()
     expect(screen.getByRole('status').textContent).toContain('Hareketsizlik nedeniyle oturum kapatıldı')
     expect(window.sessionStorage.getItem(SESSION_KEY)).toBeNull()
     expect(f.fn).not.toHaveBeenCalled()

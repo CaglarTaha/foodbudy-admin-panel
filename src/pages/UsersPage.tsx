@@ -1,10 +1,10 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { Ico } from '../components/Ico'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { UserStatus } from '../api/types'
-import { Badge, Empty, ErrorNotice, LoadMore, Loading, PageHeader } from '../components/feedback'
-import { useApi } from '../lib/auth'
+import { Badge, Empty, ErrorNotice, LoadMore, Loading, PageHeader, SuccessNotice } from '../components/feedback'
+import { useAuth } from '../lib/auth'
 import { formatDate, formatNumber, shortId } from '../lib/format'
 import { userStatusLabel } from '../lib/labels'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -14,7 +14,10 @@ type StatusFilter = UserStatus | ''
 
 export function UsersPage() {
   useDocumentTitle('Kullanıcılar')
-  const api = useApi()
+  const { api, role } = useAuth()
+  const location = useLocation()
+  // KVKK silmesinden dönüşte bir kez gösterilen bilgi (yalnızca uygulamanın kendi yönlendirmesi; metin kullanıcıdan gelmez).
+  const notice = (location.state as { notice?: unknown } | null)?.notice
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('')
@@ -29,6 +32,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader title="Kullanıcılar" />
+      {typeof notice === 'string' ? <SuccessNotice>{notice}</SuccessNotice> : null}
       <form className="card filters" onSubmit={onSubmit} role="search" aria-label="Kullanıcı ara">
         <div className="field">
           <label htmlFor="user-query">Ara</label>
@@ -37,13 +41,15 @@ export function UsersPage() {
             type="search"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Görünen ad (başlangıcı) ya da kullanıcı kimliği"
+            placeholder={role === 'owner' ? 'Görünen ad, kullanıcı kimliği, tam e-posta ya da telefon' : 'Görünen ad (başlangıcı) ya da kullanıcı kimliği'}
             autoComplete="off"
             spellCheck={false}
             aria-describedby="user-query-help"
           />
           <p id="user-query-help" className="muted small">
-            Görünen ad öneki ya da tam kullanıcı kimliği. E-posta ile arama yapılamaz.
+            {role === 'owner'
+              ? 'Görünen ad öneki, tam kullanıcı kimliği; KVKK başvurusu için TAM e-posta ya da telefon (05xx…). Kısmi e-posta/telefon aranmaz.'
+              : 'Görünen ad öneki ya da tam kullanıcı kimliği. E-posta ve telefonla arama yalnızca sahip rolünde.'}
           </p>
         </div>
         <div className="field">

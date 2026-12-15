@@ -885,3 +885,65 @@ form.card > * + * {
 .switch[aria-checked='true'] .switch-thumb {
   transform: translateX(20px);
 }
+
+/* (2026-12-15) Giriş yöntemi seçici, tek seferlik gizli değerler, günlük grafik. */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 12px 0;
+  background: var(--mint);
+  border-radius: var(--radius-sm);
+}
+.segmented button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--teal-mid);
+  font: inherit;
+  cursor: pointer;
+}
+.segmented button.active {
+  background: var(--white);
+  color: var(--forest);
+  font-weight: 600;
+}
+.secret {
+  display: block;
+  margin: 8px 0;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+  background: var(--white);
+  border: 1px solid var(--mint-line);
+  border-radius: var(--radius-sm);
+  user-select: all;
+}
+.daily-chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+  margin-top: 8px;
+}
+.daily-bar {
+  fill: var(--teal-mid);
+}
+.daily-bar:hover {
+  fill: var(--forest);
+}
+.daily-axis {
+  stroke: var(--mint-line);
+  stroke-width: 1;
+}
+.daily-label {
+  fill: var(--teal-muted);
+  font-size: 10px;
+}

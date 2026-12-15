@@ -1,10 +1,17 @@
 import { ADMIN_API_PREFIX, REQUEST_TIMEOUT_MS } from '../lib/config'
 
 /**
- * Tek HTTP istemcisi: yönetici anahtarı HER istekte `X-Admin-Key` başlığıyla gider (mevcut sunucu eklentisi `Authorization:
- * Bearer` KABUL ETMEZ, bkz. foodbudy-backend src/routes/v1/admin.ts). Anahtar URL'ye, gövdeye, günlüğe ve hata iletilerine
- * ASLA yazılmaz. Hata zarfı: `{ error: { code, message, details? } }` (docs/api-contract.md §2).
+ * Tek HTTP istemcisi. Kimlik iki biçimdedir (2026-12-15): kişi hesabı oturumu (`fbadm_` önekli belirteç → `Authorization: Bearer`) ya da
+ * paylaşılan yönetici anahtarı (`X-Admin-Key`; acil durum/sahip). Kimlik URL'ye, gövdeye, günlüğe ve hata iletilerine ASLA yazılmaz.
+ * Hata zarfı: `{ error: { code, message, details? } }` (docs/api-contract.md §2).
  */
+
+/** Kişi hesabı oturum belirteci öneki (sunucu `modules/admin/accounts.ts`). */
+export const SESSION_TOKEN_PREFIX = 'fbadm_'
+
+export function authHeaders(credential: string): Record<string, string> {
+  return credential.startsWith(SESSION_TOKEN_PREFIX) ? { Authorization: `Bearer ${credential}` } : { 'X-Admin-Key': credential }
+}
 
 export class ApiError extends Error {
   constructor(
@@ -28,6 +35,8 @@ export interface RequestOptions {
   key?: string
   /** `401` geldiğinde oturumu kapatma kancasını ÇAĞIRMA (giriş denemesi). */
   skipUnauthorizedHandler?: boolean
+  /** Kimliksiz istek (kişi hesabı girişinin ilk iki adımı). */
+  anonymous?: boolean
 }
 
 export interface HttpClientOptions {
@@ -36,6 +45,8 @@ export interface HttpClientOptions {
   getKey: () => string | null
   /** Kimliği doğrulanmış bir istek `401` alınca (anahtar reddedildi / ağ izni yok) çağrılır. */
   onUnauthorized?: () => void
+  /** `403 PASSWORD_CHANGE_REQUIRED`: geçici parolayla girildi, önce parola değişmeli. */
+  onPasswordChangeRequired?: () => void
   timeoutMs?: number
 }
 
@@ -83,13 +94,13 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
 
   async function request<T>(method: string, path: string, o: RequestOptions = {}): Promise<T> {
-    const key = o.key ?? options.getKey()
-    if (!key) {
+    const key = o.anonymous ? '' : (o.key ?? options.getKey())
+    if (!key && !o.anonymous) {
       if (!o.skipUnauthorizedHandler) options.onUnauthorized?.()
       throw new ApiError(401, 'NO_KEY', 'Yönetici anahtarı yok')
     }
 
-    const headers: Record<string, string> = { Accept: 'application/json', 'X-Admin-Key': key }
+    const headers: Record<string, string> = { Accept: 'application/json', ...(key ? authHeaders(key) : {}) }
     let body: string | undefined
     if (o.body !== undefined) {
       headers['Content-Type'] = 'application/json'
@@ -133,8 +144,9 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       if (res.status === 204) return undefined as T
       const text = await res.text()
       if (!res.ok) {
-        const error = parseErrorBody(res.status, text, key)
+        const error = parseErrorBody(res.status, text, key ?? '')
         if (res.status === 401 && !o.skipUnauthorizedHandler) options.onUnauthorized?.()
+        if (res.status === 403 && error.code === 'PASSWORD_CHANGE_REQUIRED') options.onPasswordChangeRequired?.()
         throw error
       }
       if (!text) return undefined as T
@@ -179,6 +191,14 @@ export function userMessage(error: unknown): string {
       return 'Çok fazla istek gönderildi. Bir dakika bekleyip yeniden dene.'
     case 'VALIDATION_ERROR':
       return 'Gönderilen değerler geçersiz.'
+    case 'INVALID_CREDENTIALS':
+      return 'E-posta, parola ya da doğrulama kodu hatalı.'
+    case 'PASSWORD_CHANGE_REQUIRED':
+      return 'Devam etmeden önce geçici parolanı değiştirmelisin.'
+    case 'SETTING_BLOCKED':
+      return 'Bu özellik henüz açılamaz: önkoşullar eksik (ayrıntı aşağıda).'
+    case 'FORBIDDEN':
+      return 'Bu işlem için yetkin yok (yalnızca sahip rolündeki yöneticilere açık).'
     default:
       break
   }

@@ -6,6 +6,7 @@ import type { AdminProfilePhoto, AdminUserDetail } from '../api/types'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Badge, Empty, ErrorNotice, Loading, PageHeader, SuccessNotice } from '../components/feedback'
 import { SafeImage } from '../components/SafeImage'
+import { UserAccountSections } from '../components/UserAccountSections'
 import { UserPremiumSection } from '../components/UserPremiumSection'
 import { useApi } from '../lib/auth'
 import { formatDateTime, formatNumber, isUuid, shortId } from '../lib/format'
@@ -80,6 +81,7 @@ function UserDetail({ id }: { id: string }) {
         <div className="stack">
           <Summary detail={detail} onAction={actionFlow.ask} />
           <UserPremiumSection userId={id} displayName={detail.displayName} premium={detail.premium} onChanged={user.reload} />
+          <UserAccountSections userId={id} detail={detail} onChanged={user.reload} />
           <section className="card" aria-labelledby="counts-h">
             <h2 id="counts-h">Sayaçlar</h2>
             <dl className="stat-list">

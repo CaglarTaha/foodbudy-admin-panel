@@ -1,6 +1,6 @@
 import type { AdminReport, ReportContent } from '../api/types'
 import { formatDateTime } from '../lib/format'
-import { mealTypeLabel, postStatusLabel, targetTypeLabel } from '../lib/labels'
+import { aiFeatureLabel, mealTypeLabel, postStatusLabel, targetTypeLabel } from '../lib/labels'
 import { isReplyContent, replyParent } from '../lib/replyContext'
 import { CopyableId } from './CopyableId'
 import { Badge } from './feedback'
@@ -36,6 +36,17 @@ export function ReportContentView({ report }: { report: AdminReport }) {
   const content = report.content
   if (!content) {
     return <p className="muted small">İçerik bilgisi yok (hedef hesap silinmiş olabilir).</p>
+  }
+  // (2026-12-13) Kullanıcı kendi yapay zekâ sonucunu bildirdi: kaldırılacak içerik ve askıya alınacak kişi yoktur.
+  if (content.type === 'ai_result') {
+    return (
+      <div className="content-box">
+        <p className="small muted">
+          {targetTypeLabel(content.type)} · {aiFeatureLabel(content.feature)}
+        </p>
+        <p className="small muted">Sonuç ve fotoğraf gizlilik nedeniyle burada gösterilmez. Aynı özellikten sık bildirim geliyorsa özelliği ayarlardan kapatmayı değerlendir.</p>
+      </div>
+    )
   }
   // Canlı yorumun metni en az 1 karakterdir; boş metin yalnızca temizlenmiş yer tutucuda olur (şema: `deleted_at` → `body = ''`).
   const keptForReview = content.removed === true && KEPT_FOR_REVIEW.has(content.type) && typeof content.body === 'string' && content.body !== ''

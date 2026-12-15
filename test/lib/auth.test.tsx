@@ -111,7 +111,9 @@ describe('AuthProvider', () => {
     fireEvent.click(screen.getByText('sayaç'))
     fireEvent.click(screen.getByText('sayaç'))
     await waitFor(() => expect(f.calls).toHaveLength(2))
-    expect(f.calls.every((c) => c.headers.get('x-admin-key') === TEST_KEY)).toBe(true)
+    // `/auth/me` dahil HER istek aynı başlığı taşır.
+    expect([...f.calls, ...f.background].every((c) => c.headers.get('x-admin-key') === TEST_KEY)).toBe(true)
+    expect(f.background.map((c) => c.url.pathname)).toContain('/admin/v1/auth/me')
   })
 
   describe('hareketsizlik sayacı kalıcılığı', () => {

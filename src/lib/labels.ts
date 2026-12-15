@@ -28,6 +28,7 @@ const TARGET_TYPE: Record<string, string> = {
   message: 'Mesaj',
   explore_post: 'Keşfet gönderisi',
   explore_comment: 'Keşfet yorumu',
+  ai_result: 'Yapay zekâ sonucu',
 }
 
 const CONSENT_KIND: Record<string, string> = {
@@ -51,8 +52,11 @@ const REPORT_ACTION: Record<string, string> = {
 }
 const MEAL_TYPE: Record<string, string> = { breakfast: 'Kahvaltı', lunch: 'Öğle', dinner: 'Akşam', snack: 'Ara öğün' }
 
+const AI_FEATURE: Record<string, string> = { meal_estimate: 'Kalori tahmini', body_type: 'Vücut tipi analizi' }
+
 export const reportStatusLabel = (v: string | null | undefined) => pick(REPORT_STATUS, v)
 export const reportReasonLabel = (v: string | null | undefined) => pick(REPORT_REASON, v)
+export const aiFeatureLabel = (v: string | null | undefined) => pick(AI_FEATURE, v)
 export const targetTypeLabel = (v: string | null | undefined) => pick(TARGET_TYPE, v)
 export const consentKindLabel = (v: string | null | undefined) => pick(CONSENT_KIND, v)
 export const userStatusLabel = (v: string | null | undefined) => pick(USER_STATUS, v)

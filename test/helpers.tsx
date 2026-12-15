@@ -29,16 +29,30 @@ export const ok = (data: unknown, status = 200): Reply => ({ status, body: { dat
 export const fail = (status: number, code: string, message = 'server message'): Reply => ({ status, body: { error: { code, message } } })
 export const noContent: Reply = { status: 204 }
 
+/**
+ * Her oturumda kendiliğinden yapılan istekler (2026-12-15): kim olarak girildi (`/auth/me`; paylaşılan anahtar = sahip) ve sayaçlar
+ * sayfasının günlük serisi. Test kendi yanıtını verirse o kullanılır.
+ */
+export const DEFAULT_ROUTES: Record<string, Handler> = {
+  'GET /admin/v1/auth/me': ok({ via: 'key', role: 'owner', admin: null, keyName: 'test' }),
+  'GET /admin/v1/stats/daily': ok({ days: [] }),
+}
+
+
 /** `fetch`i yerine koyar: `"METHOD /yol"` anahtarlı yanıt tablosu; eşleşmeyen istek 599 döner (test açıkça düşer). */
 export function installFetch(routes: Record<string, Handler>) {
   const calls: Call[] = []
+  const background: Call[] = []
   const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input))
     const method = (init?.method ?? 'GET').toUpperCase()
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined
     const call: Call = { method, url, headers: new Headers(init?.headers), body, init }
-    calls.push(call)
-    const handler = routes[`${method} ${url.pathname}`]
+    const route = `${method} ${url.pathname}`
+    // Kendiliğinden yapılan istekler (test yanıt vermediyse) `calls` dizisine girmez: sayım/indeks testleri yalnızca sayfanın isteklerini görür.
+    if (!routes[route] && DEFAULT_ROUTES[route]) background.push(call)
+    else calls.push(call)
+    const handler = routes[route] ?? DEFAULT_ROUTES[route]
     if (!handler) return jsonResponse({ error: { code: 'NOT_MOCKED', message: `${method} ${url.pathname}` } }, 599)
     const reply = typeof handler === 'function' ? await handler(call) : handler
     if (reply instanceof Response) return reply
@@ -49,6 +63,7 @@ export function installFetch(routes: Record<string, Handler>) {
   return {
     fn,
     calls,
+    background,
     find: (method: string, pathname: string) => calls.filter((c) => c.method === method && c.url.pathname === pathname),
   }
 }

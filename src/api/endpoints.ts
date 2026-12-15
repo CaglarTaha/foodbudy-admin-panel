@@ -1,6 +1,19 @@
 import type { HttpClient, RequestOptions } from './client'
 import type {
+  AdminAccount,
+  AdminAccountWithPassword,
+  AdminAnnouncement,
   AdminAuditEntry,
+  AdminDailyPoint,
+  AdminExploreComment,
+  AdminLoginStart,
+  AdminMe,
+  AdminRole,
+  AdminSessionResult,
+  AdminSetting,
+  AllowlistEntry,
+  KvkkDeleteReason,
+  SettingValue,
   AdminExplorePost,
   AdminProfilePhoto,
   AdminReport,
@@ -146,6 +159,57 @@ export function createAdminApi(http: HttpClient) {
     },
 
     removeExplorePost: (postId: string) => http.request<void>('DELETE', `/explore/posts/${encodeURIComponent(postId)}`),
+
+    // ─── (2026-12-15) Kişi hesabı girişi (`/auth/*`): `login`/`totp` kimliksizdir, 401 oturum kancasını tetiklemez ───
+    loginStart: (email: string, password: string) =>
+      http.request<AdminLoginStart>('POST', '/auth/login', { body: { email, password }, anonymous: true, skipUnauthorizedHandler: true }),
+    loginTotp: (challenge: string, code: string) =>
+      http.request<AdminSessionResult>('POST', '/auth/totp', { body: { challenge, code }, anonymous: true, skipUnauthorizedHandler: true }),
+    /** Oturumu/anahtarı doğrular; `key` verilirse henüz kaydedilmemiş kimlikle sorar. */
+    me: ({ signal, key }: Signal & { key?: string } = {}) => get<AdminMe>('/auth/me', { signal, key, skipUnauthorizedHandler: !!key }),
+    logout: () => http.request<void>('POST', '/auth/logout', { skipUnauthorizedHandler: true }),
+    changePassword: (currentPassword: string, newPassword: string) => http.request<AdminAccount>('POST', '/auth/password', { body: { currentPassword, newPassword } }),
+
+    listAdmins: ({ signal }: Signal = {}) => get<AdminAccount[]>('/admins', { signal }),
+    createAdmin: (body: { email: string; displayName: string; role: AdminRole }) => http.request<AdminAccountWithPassword>('POST', '/admins', { body }),
+    updateAdmin: (id: string, body: { role?: AdminRole; disabled?: boolean }) =>
+      http.request<AdminAccount>('PATCH', `/admins/${encodeURIComponent(id)}`, { body }),
+    resetAdmin: (id: string, body: { password?: boolean; totp?: boolean }) => http.request<AdminAccountWithPassword>('POST', `/admins/${encodeURIComponent(id)}/reset`, { body }),
+
+    // ─── Ayarlar, izin listesi, duyurular ───
+    settings: ({ signal }: Signal = {}) => get<AdminSetting[]>('/settings', { signal }),
+    /** `null`: panel değeri silinir, ortam değişkenine dönülür. */
+    putSetting: (key: string, value: SettingValue | null) => http.request<AdminSetting>('PUT', `/settings/${encodeURIComponent(key)}`, { body: { value } }),
+
+    allowlist: ({ signal }: Signal = {}) => get<{ items: AllowlistEntry[]; total: number }>('/signup-allowlist', { signal }),
+    addAllowlist: (email: string, note?: string) => http.request<AllowlistEntry>('POST', '/signup-allowlist', { body: { email, ...(note ? { note } : {}) } }),
+    removeAllowlist: (email: string) => http.request<void>('POST', '/signup-allowlist/remove', { body: { email } }),
+
+    announcements: ({ signal }: Signal = {}) => get<AdminAnnouncement[]>('/announcements', { signal }),
+    createAnnouncement: (body: { titleTr: string; bodyTr: string; titleEn: string; bodyEn: string }) => http.request<AdminAnnouncement>('POST', '/announcements', { body }),
+    cancelAnnouncement: (id: string) => http.request<AdminAnnouncement>('POST', `/announcements/${encodeURIComponent(id)}/cancel`),
+
+    // ─── Yorumlar, istatistik, KVKK, telefon ───
+    async listExploreComments(params: { status?: 'published' | 'removed'; userId?: string; cursor?: string; limit?: number } & Signal = {}): Promise<Page<AdminExploreComment>> {
+      const data = await get<unknown>('/explore/comments', {
+        query: { status: params.status, userId: params.userId?.trim() || undefined, cursor: params.cursor, limit: params.limit ?? PAGE_SIZE },
+        signal: params.signal,
+      })
+      return normalizePage<AdminExploreComment>(data)
+    },
+    removeExploreComment: (id: string) => http.request<void>('DELETE', `/explore/comments/${encodeURIComponent(id)}`),
+    removeMealComment: (id: string) => http.request<void>('DELETE', `/meal-comments/${encodeURIComponent(id)}`),
+
+    async dailyStats(days = 30, { signal }: Signal = {}): Promise<AdminDailyPoint[]> {
+      const data = await get<{ days?: AdminDailyPoint[] }>('/stats/daily', { query: { days }, signal })
+      return Array.isArray(data?.days) ? data.days : []
+    },
+
+    resetUserPhone: (userId: string) => http.request<void>('POST', `/users/${encodeURIComponent(userId)}/reset-phone`),
+    /** KVKK veri dökümü (JSON). Sunucu `Content-Disposition: attachment` döner; arayüz dosya olarak indirir. */
+    exportUser: (userId: string) => get<Record<string, unknown>>(`/users/${encodeURIComponent(userId)}/export`),
+    deleteUser: (userId: string, body: { confirmUserId: string; reason: KvkkDeleteReason }) =>
+      http.request<{ storageFailures: number }>('POST', `/users/${encodeURIComponent(userId)}/delete`, { body }),
 
     async listAudit(params: { cursor?: string; limit?: number } & Signal = {}): Promise<Page<AdminAuditEntry>> {
       const data = await get<unknown>('/audit', { query: { cursor: params.cursor, limit: params.limit ?? PAGE_SIZE }, signal: params.signal })

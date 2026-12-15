@@ -1,4 +1,5 @@
-import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, FlagIcon, HandshakeIcon, ImagesIcon, SparkleIcon, UsersIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, DeviceMobileIcon, FlagIcon, HandshakeIcon, ImagesIcon, SparkleIcon, UsersIcon } from '@phosphor-icons/react'
+import { DailyChart } from '../components/DailyChart'
 import { Ico } from '../components/Ico'
 import { Link } from 'react-router-dom'
 import { ErrorNotice, Loading, PageHeader } from '../components/feedback'
@@ -56,6 +57,27 @@ function groupsOf(stats: AdminStats): Group[] {
         },
       ]
     : []
+  // Telefon / SMS (2026-12-15): SMS yalnızca doğrulama kodu içindir (kampanya yok). Bakiye Verimor'dan okunur; okunamazsa satır çizilmez.
+  const phone: Group[] = stats.phone
+    ? [
+        {
+          id: 'phone',
+          title: 'Telefon doğrulaması',
+          icon: DeviceMobileIcon,
+          rows: [
+            { label: 'Doğrulanmış numara', value: stats.phone.verifiedUsers },
+            { label: 'Son 24 saatte SMS', value: stats.phone.sms24h },
+            ...(stats.phone.smsBalance !== null ? [{ label: 'SMS bakiyesi', value: stats.phone.smsBalance }] : []),
+          ],
+          note:
+            stats.phone.provider === 'verimor'
+              ? 'Sağlayıcı: Verimor. Bakiye azalınca Verimor panelinden yükle.'
+              : stats.phone.provider === 'log'
+                ? 'Sağlayıcı: günlük (deneme kipi) — gerçek SMS gönderilmiyor.'
+                : 'SMS sağlayıcısı yapılandırılmamış.',
+        },
+      ]
+    : []
   return [
     {
       id: 'users',
@@ -83,6 +105,7 @@ function groupsOf(stats: AdminStats): Group[] {
     { id: 'profile-photos', title: 'Profil fotoğrafları', icon: ImagesIcon, rows: [{ label: 'Toplam', value: stats.profilePhotos.total }] },
     ...premium,
     ...ai,
+    ...phone,
   ]
 }
 
@@ -90,6 +113,8 @@ export function StatsPage() {
   useDocumentTitle('Sayaçlar')
   const api = useApi()
   const { data, error, loading, reload } = useLoad((signal) => api.stats({ signal }), [api])
+  // Günlük seri ayrı yüklenir: eski sunucuda uç yoksa (404) grafik sessizce çizilmez, sayaçlar etkilenmez.
+  const daily = useLoad((signal) => api.dailyStats(30, { signal }), [api])
 
   return (
     <>
@@ -122,6 +147,7 @@ export function StatsPage() {
           ))}
         </div>
       ) : null}
+      {daily.data?.length ? <DailyChart points={daily.data} /> : null}
       {data?.premium ? (
         <div className="section-gap">
           <PaywallControl premium={data.premium} onChanged={reload} />

@@ -212,7 +212,9 @@ export function ReportsPage() {
         {list.items.map((report) => {
           const decidable = report.status === 'open' || report.status === 'reviewed'
           const busy = busyId === report.id
-          const contentAlive = !!report.content && !report.content.removed
+          // Yapay zekâ sonucu bildiriminde kaldırılacak içerik yoktur (sunucu `remove_content`i reddeder).
+          const contentAlive = !!report.content && !report.content.removed && report.content.type !== 'ai_result'
+          const messageId = report.content?.type === 'message' ? report.content.id : undefined
           return (
             <li key={report.id}>
               <article className="card report" aria-label={`${reportReasonLabel(report.reason)} şikayeti`}>
@@ -278,8 +280,8 @@ export function ReportsPage() {
                         İçeriği kaldır
                       </button>
                     ) : null}
-                    {contentAlive && report.content?.type === 'message' && isUuid(report.content.id) ? (
-                      <Link className="btn btn-small btn-danger" to={`/icerik?${MESSAGE_PARAM}=${encodeURIComponent(report.content.id)}`}>
+                    {contentAlive && messageId && isUuid(messageId) ? (
+                      <Link className="btn btn-small btn-danger" to={`/icerik?${MESSAGE_PARAM}=${encodeURIComponent(messageId)}`}>
                         <Ico as={TrashIcon} />
                         Bu mesajı kaldır
                       </Link>
