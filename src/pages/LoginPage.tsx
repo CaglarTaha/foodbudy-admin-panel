@@ -79,7 +79,7 @@ function AccountLogin() {
 
   if (step) {
     return (
-      <form onSubmit={submitCode} noValidate aria-label="İki adımlı doğrulama">
+      <form className="form" onSubmit={submitCode} noValidate aria-label="İki adımlı doğrulama">
         {step.step === 'enroll' ? (
           <div className="notice notice-warn" role="status">
             <strong>İki adımlı girişi kur</strong>
@@ -98,45 +98,53 @@ function AccountLogin() {
           <p className="muted">Doğrulayıcı uygulamandaki 6 haneli kodu gir.</p>
         )}
         {error ? <ErrorNotice error={error} /> : null}
-        <label htmlFor="totp-code">Doğrulama kodu</label>
-        <input
-          id="totp-code"
-          name="totp-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          value={code}
-          onChange={(e) => setCode(sanitizeCode(e.target.value))}
-          maxLength={6}
-          required
-          aria-invalid={error ? true : undefined}
-        />
-        <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6} aria-busy={busy}>
-          <Ico as={ShieldCheckIcon} />
-          {busy ? 'Doğrulanıyor…' : 'Doğrula ve giriş yap'}
-        </button>
-        <button type="button" className="btn btn-small" onClick={back}>
-          Geri dön
-        </button>
+        <div className="field">
+          <label htmlFor="totp-code">Doğrulama kodu</label>
+          <input
+            id="totp-code"
+            name="totp-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(e) => setCode(sanitizeCode(e.target.value))}
+            maxLength={6}
+            required
+            aria-invalid={error ? true : undefined}
+          />
+        </div>
+        <div className="actions">
+          <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6} aria-busy={busy}>
+            <Ico as={ShieldCheckIcon} />
+            {busy ? 'Doğrulanıyor…' : 'Doğrula ve giriş yap'}
+          </button>
+          <button type="button" className="btn" onClick={back}>
+            Geri dön
+          </button>
+        </div>
       </form>
     )
   }
 
   return (
-    <form onSubmit={submitPassword} noValidate aria-label="Hesapla giriş">
+    <form className="form" onSubmit={submitPassword} noValidate aria-label="Hesapla giriş">
       {error ? <ErrorNotice error={error} /> : null}
-      <label htmlFor="admin-email">E-posta</label>
-      <input id="admin-email" name="admin-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <label htmlFor="admin-password">Parola</label>
-      <input
-        id="admin-password"
-        name="admin-password"
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-        aria-invalid={error ? true : undefined}
-      />
+      <div className="field">
+        <label htmlFor="admin-email">E-posta</label>
+        <input id="admin-email" name="admin-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </div>
+      <div className="field">
+        <label htmlFor="admin-password">Parola</label>
+        <input
+          id="admin-password"
+          name="admin-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          aria-invalid={error ? true : undefined}
+        />
+      </div>
       <button type="submit" className="btn btn-primary" disabled={busy || !email.trim() || !password} aria-busy={busy}>
         <Ico as={SignInIcon} />
         {busy ? 'Denetleniyor…' : 'Devam et'}
@@ -165,27 +173,29 @@ function KeyLogin() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Anahtarla giriş">
+    <form className="form" onSubmit={onSubmit} noValidate aria-label="Anahtarla giriş">
       {error ? <ErrorNotice error={error} /> : null}
-      <label htmlFor="admin-key">Yönetici anahtarı</label>
-      <input
-        id="admin-key"
-        name="admin-key"
-        type="password"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        required
-        aria-describedby="admin-key-help"
-        aria-invalid={error ? true : undefined}
-      />
-      <p id="admin-key-help" className="muted small">
-        Paylaşılan anahtar acil durum içindir; günlük işte kişi hesabını kullan. Anahtar yalnızca bu sekmenin oturum belleğinde tutulur; çıkışta ya da{' '}
-        {Math.round(IDLE_TIMEOUT_MS / 60000)} dakika hareketsizlikte silinir. Başka hiçbir yere kaydedilmez.
-      </p>
+      <div className="field">
+        <label htmlFor="admin-key">Yönetici anahtarı</label>
+        <input
+          id="admin-key"
+          name="admin-key"
+          type="password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          aria-describedby="admin-key-help"
+          aria-invalid={error ? true : undefined}
+        />
+        <p id="admin-key-help" className="muted small">
+          Paylaşılan anahtar acil durum içindir; günlük işte kişi hesabını kullan. Anahtar yalnızca bu sekmenin oturum belleğinde tutulur; çıkışta ya da{' '}
+          {Math.round(IDLE_TIMEOUT_MS / 60000)} dakika hareketsizlikte silinir. Başka hiçbir yere kaydedilmez.
+        </p>
+      </div>
       <button type="submit" className="btn btn-primary" disabled={busy || !value.trim()} aria-busy={busy}>
         <Ico as={SignInIcon} />
         {busy ? 'Doğrulanıyor…' : 'Giriş yap'}
@@ -218,7 +228,7 @@ export function LoginPage() {
           </button>
           <button type="button" role="tab" aria-selected={mode === 'key'} className={mode === 'key' ? 'active' : ''} onClick={() => setMode('key')}>
             <Ico as={KeyIcon} />
-            Yönetici anahtarıyla
+            Anahtarla
           </button>
         </div>
         {mode === 'account' ? <AccountLogin /> : <KeyLogin />}

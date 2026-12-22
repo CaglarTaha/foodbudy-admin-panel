@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConfirmDialog, IRREVERSIBLE_TEXT } from '../../src/components/ConfirmDialog'
 
-function Harness(props: { onConfirm?: () => void; undoNote?: string; busy?: boolean; error?: string | null }) {
+function Harness(props: { tone?: 'danger' | 'primary'; onConfirm?: () => void; undoNote?: string; busy?: boolean; error?: string | null }) {
   const [open, setOpen] = useState(false)
   return (
     <div>
@@ -12,6 +12,7 @@ function Harness(props: { onConfirm?: () => void; undoNote?: string; busy?: bool
         open={open}
         title="Silinsin mi?"
         confirmLabel="Sil"
+        tone={props.tone}
         undoNote={props.undoNote}
         busy={props.busy}
         error={props.error}
@@ -25,6 +26,16 @@ function Harness(props: { onConfirm?: () => void; undoNote?: string; busy?: bool
 }
 
 describe('ConfirmDialog', () => {
+  it('onay düğmesi varsayılan olarak kırmızıdır; açma/gönderme eyleminde yeşil', () => {
+    const { unmount } = render(<Harness />)
+    fireEvent.click(screen.getByText('aç'))
+    expect(screen.getByRole('button', { name: 'Sil' }).className).toBe('btn btn-danger')
+    unmount()
+    render(<Harness tone="primary" />)
+    fireEvent.click(screen.getByText('aç'))
+    expect(screen.getByRole('button', { name: 'Sil' }).className).toBe('btn btn-primary')
+  })
+
   it('kapalıyken hiçbir şey çizmez', () => {
     render(<Harness />)
     expect(screen.queryByRole('alertdialog')).toBeNull()

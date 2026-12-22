@@ -36,7 +36,7 @@ export function draftValid(d: Draft): boolean {
 
 function Field({ id, label, value, max, multiline, onChange }: { id: string; label: string; value: string; max: number; multiline?: boolean; onChange: (v: string) => void }) {
   return (
-    <>
+    <div className="field">
       <label htmlFor={id}>{label}</label>
       {multiline ? (
         <textarea id={id} value={value} maxLength={max} rows={3} aria-describedby={`${id}-count`} onChange={(e) => onChange(e.target.value)} />
@@ -46,7 +46,7 @@ function Field({ id, label, value, max, multiline, onChange }: { id: string; lab
       <span id={`${id}-count`} className="muted small">
         {value.length}/{max} karakter
       </span>
-    </>
+    </div>
   )
 }
 
@@ -95,19 +95,19 @@ export function AnnouncementsPage() {
       </p>
       {sent ? <SuccessNotice>Duyuru sıraya alındı; gönderim birkaç dakika içinde başlar.</SuccessNotice> : null}
 
-      <form className="card section-gap" onSubmit={submit} noValidate aria-labelledby="new-ann-title">
+      <form className="card form section-gap" onSubmit={submit} noValidate aria-labelledby="new-ann-title">
         <h2 id="new-ann-title">
           <Ico as={MegaphoneSimpleIcon} size={20} />
           Yeni duyuru
         </h2>
-        <div className="grid">
-          <div className="stack">
-            <h3 className="subhead">Türkçe</h3>
+        <div className="form-columns">
+          <div className="form">
+            <h3>Türkçe</h3>
             <Field id="ann-title-tr" label="Başlık" value={draft.titleTr} max={TITLE_MAX} onChange={set('titleTr')} />
             <Field id="ann-body-tr" label="Metin" value={draft.bodyTr} max={BODY_MAX} multiline onChange={set('bodyTr')} />
           </div>
-          <div className="stack">
-            <h3 className="subhead">İngilizce</h3>
+          <div className="form">
+            <h3>İngilizce</h3>
             <Field id="ann-title-en" label="Title" value={draft.titleEn} max={TITLE_MAX} onChange={set('titleEn')} />
             <Field id="ann-body-en" label="Body" value={draft.bodyEn} max={BODY_MAX} multiline onChange={set('bodyEn')} />
           </div>
@@ -121,7 +121,7 @@ export function AnnouncementsPage() {
       {!data && loading ? <Loading /> : null}
       {data && !data.length ? <Empty>Henüz duyuru gönderilmedi.</Empty> : null}
       {data?.length ? (
-        <table className="table section-gap">
+        <table className="table responsive section-gap">
           <thead>
             <tr>
               <th scope="col">Başlık</th>
@@ -137,19 +137,19 @@ export function AnnouncementsPage() {
           <tbody>
             {data.map((a) => (
               <tr key={a.id}>
-                <td>
-                  <strong>{a.titleTr}</strong>
-                  <div className="muted small">{a.bodyTr}</div>
+                <td data-label="Başlık">
+                  <div>
+                    <strong>{a.titleTr}</strong>
+                    <div className="muted small">{a.bodyTr}</div>
+                  </div>
                 </td>
-                <td>
+                <td data-label="Durum">
                   <span className={`badge ${STATUS[a.status].tone}`}>{STATUS[a.status].label}</span>
                 </td>
-                <td>
-                  {formatNumber(a.recipients)} / {formatNumber(a.delivered)}
-                </td>
-                <td>{a.createdBy}</td>
-                <td>{formatDateTime(a.createdAt)}</td>
-                <td>
+                <td data-label="Alıcı / ulaşan">{`${formatNumber(a.recipients)} / ${formatNumber(a.delivered)}`}</td>
+                <td data-label="Oluşturan">{a.createdBy}</td>
+                <td data-label="Tarih">{formatDateTime(a.createdAt)}</td>
+                <td data-label="Eylem">
                   {a.status === 'queued' || a.status === 'sending' ? (
                     <button type="button" className="btn btn-small btn-danger" onClick={() => cancel.ask(a)}>
                       <Ico as={XCircleIcon} />
@@ -167,6 +167,7 @@ export function AnnouncementsPage() {
         open={send.pending !== null}
         title="Duyuru herkese gönderilsin mi?"
         confirmLabel="Gönder"
+        tone="primary"
         undoNote="Gönderim sürerken durdurulabilir; ulaşan bildirimler geri alınamaz."
         busy={send.busy}
         error={send.error}

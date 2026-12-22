@@ -86,8 +86,10 @@ export function CommentsPage() {
         <p className="muted small">Öğün yorumları iki kişi arasındadır ve panelde listelenmez. Şikayet kaydındaki yorum kimliğini gir.</p>
         {mealDone ? <SuccessNotice>Yorum kaldırıldı.</SuccessNotice> : null}
         <div className="filters">
-          <label htmlFor="meal-comment-id">Yorum kimliği</label>
-          <input id="meal-comment-id" className="mono" value={mealId} onChange={(e) => setMealId(e.target.value)} aria-invalid={mealId && !isUuid(mealId.trim()) ? true : undefined} />
+          <div className="field">
+            <label htmlFor="meal-comment-id">Yorum kimliği</label>
+            <input id="meal-comment-id" className="mono" value={mealId} onChange={(e) => setMealId(e.target.value)} aria-invalid={mealId && !isUuid(mealId.trim()) ? true : undefined} />
+          </div>
           <button type="submit" className="btn btn-danger" disabled={!isUuid(mealId.trim())}>
             Kaldır…
           </button>

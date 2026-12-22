@@ -214,17 +214,100 @@ describe('Ayarlar', () => {
     expect(f.find('PUT', '/admin/v1/settings/free_match_limit')[0]!.body).toEqual({ value: null })
   })
 
-  it('önkoşul eksikse (409 SETTING_BLOCKED) pencere açık kalır ve Türkçe neden gösterilir', async () => {
-    installFetch({
-      'GET /admin/v1/settings': ok(SETTINGS),
-      'GET /admin/v1/signup-allowlist': ok({ items: [], total: 0 }),
-      'PUT /admin/v1/settings/paywall_enabled': fail(409, 'SETTING_BLOCKED'),
+  const settingsRoutes = (items: AdminSetting[]) => ({
+    'GET /admin/v1/settings': ok(items),
+    'GET /admin/v1/signup-allowlist': ok({ items: [], total: 0 }),
+  })
+
+  it('önkoşulu eksik özellik açılamaz (anahtar kilitli, nedeni yazar); açık olan her zaman kapatılabilir', async () => {
+    installFetch(
+      settingsRoutes([
+        SETTINGS[0]!,
+        setting({ key: 'explore_enabled', kind: 'boolean', value: true, blockers: ['Vision hesabı eksik'] }),
+        setting({ key: 'phone_verification', kind: 'enum', values: ['off', 'required'], value: 'off', blockers: ['SMS sağlayıcısı hazır değil'] }),
+      ]),
+    )
+    renderApp('/ayarlar')
+    expect(((await screen.findByTestId('setting-paywall_enabled-toggle')) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('setting-explore_enabled-toggle') as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByTestId('setting-phone_verification-required') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('SMS sağlayıcısı hazır değil')).toBeTruthy()
+  })
+
+  it('sunucu yine de reddederse (409 SETTING_BLOCKED) pencere açık kalır ve Türkçe neden gösterilir', async () => {
+    installFetch({ ...settingsRoutes([setting({ key: 'explore_enabled', kind: 'boolean', value: false })]), 'PUT /admin/v1/settings/explore_enabled': fail(409, 'SETTING_BLOCKED') })
+    renderApp('/ayarlar')
+    fireEvent.click(await screen.findByTestId('setting-explore_enabled-toggle'))
+    const dialog = screen.getByRole('alertdialog', { name: 'Keşfet açılsın mı?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Aç' }))
+    expect(await within(dialog).findByText(/önkoşullar eksik/)).toBeTruthy()
+  })
+
+  it('uygulama içi afiş: açıkken kapatılır (kırmızı), kapalıyken açılır (yeşil); notu onay penceresinde yazar', async () => {
+    let on = true
+    const f = installFetch({
+      ...settingsRoutes([]),
+      'GET /admin/v1/settings': () => ok([setting({ key: 'promo_banner_enabled', kind: 'boolean', value: on, envValue: true, notes: ['Eski sürümlerde afiş görünmeye devam eder.'] })]),
+      'PUT /admin/v1/settings/promo_banner_enabled': (call) => {
+        on = (call.body as { value: boolean }).value
+        return ok(setting({ key: 'promo_banner_enabled', kind: 'boolean', value: on }))
+      },
     })
     renderApp('/ayarlar')
-    fireEvent.click(await screen.findByTestId('setting-paywall_enabled-toggle'))
-    const dialog = screen.getByRole('alertdialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Değiştir' }))
-    expect(await within(dialog).findByText(/önkoşullar eksik/)).toBeTruthy()
+    const toggle = await screen.findByRole('switch', { name: 'Uygulama içi afiş' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(within(screen.getByRole('heading', { name: 'Uygulama' }).closest('section')!).getByText(/Diyet programları listesinin sonundaki/)).toBeTruthy()
+    fireEvent.click(toggle)
+    const off = screen.getByRole('alertdialog', { name: 'Uygulama içi afiş kapatılsın mı?' })
+    expect(within(off).getByText('Eski sürümlerde afiş görünmeye devam eder.')).toBeTruthy()
+    expect(within(off).getByRole('button', { name: 'Kapat' }).className).toContain('btn-danger')
+    fireEvent.click(within(off).getByRole('button', { name: 'Kapat' }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Uygulama içi afiş' }).getAttribute('aria-checked')).toBe('false'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Uygulama içi afiş' }))
+    const open = within(screen.getByRole('alertdialog', { name: 'Uygulama içi afiş açılsın mı?' })).getByRole('button', { name: 'Aç' })
+    expect(open.className).toContain('btn-primary')
+    fireEvent.click(open)
+    await waitFor(() => expect(f.find('PUT', '/admin/v1/settings/promo_banner_enabled').map((c) => c.body)).toEqual([{ value: false }, { value: true }]))
+  })
+
+  it('Premium satışını kapatmak "anladım" işaretlenmeden onaylanamaz; açmada kutu yoktur', async () => {
+    const f = installFetch({
+      ...settingsRoutes([setting({ key: 'paywall_enabled', kind: 'boolean', value: true, notes: ['Eksik: webhook'] })]),
+      'PUT /admin/v1/settings/paywall_enabled': ok(setting({ key: 'paywall_enabled', kind: 'boolean', value: false })),
+    })
+    renderApp('/ayarlar')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Premium satışı' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Premium satışı kapatılsın mı?' })
+    const confirm = within(dialog).getByRole('button', { name: 'Kapat' }) as HTMLButtonElement
+    expect(within(dialog).getByText(/Mevcut aboneler/)).toBeTruthy()
+    expect(confirm.disabled).toBe(true)
+    fireEvent.click(confirm)
+    expect(f.find('PUT', '/admin/v1/settings/paywall_enabled')).toHaveLength(0)
+    fireEvent.click(within(dialog).getByLabelText(/gizleneceğini anladım/))
+    fireEvent.click(confirm)
+    await waitFor(() => expect(f.find('PUT', '/admin/v1/settings/paywall_enabled')[0]?.body).toEqual({ value: false }))
+  })
+
+  it('ortamda kapalı bir özelliğin panel değerini kaldırmak da "kapatma" sayılır: satışta kutu istenir, düğme kırmızı', async () => {
+    installFetch(settingsRoutes([setting({ key: 'paywall_enabled', kind: 'boolean', value: true, envValue: false, override: true })]))
+    renderApp('/ayarlar')
+    fireEvent.click(await screen.findByTestId('setting-paywall_enabled-reset'))
+    const confirm = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Değiştir' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    expect(confirm.className).toContain('btn-danger')
+  })
+
+  it('ayarlar gruplanır; tanınmayan anahtar "Diğer"de görünür; sınırda geçersiz ya da aynı değer kaydedilemez', async () => {
+    installFetch(settingsRoutes([...SETTINGS, setting({ key: 'yeni_ayar', kind: 'boolean', value: false })]))
+    renderApp('/ayarlar')
+    await screen.findByRole('heading', { name: 'yeni_ayar' })
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim()).slice(0, 3)).toEqual(['Üyelik ve güvenlik', 'Sınırlar', 'Diğer'])
+    const save = screen.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fill('Ücretsiz buddy sınırı: yeni değer', '99')
+    expect(save.disabled).toBe(true)
+    fill('Ücretsiz buddy sınırı: yeni değer', '7')
+    expect(save.disabled).toBe(false)
   })
 
   it('davet listesi: ekler, onayla çıkarır', async () => {

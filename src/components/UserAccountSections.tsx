@@ -87,7 +87,7 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
           <h2 id="account-h">Hesap ve giriş</h2>
           <dl className="kv">
             {phone ? (
-              <>
+              <div>
                 <dt>Telefon</dt>
                 <dd>
                   {phone.verified ? (
@@ -99,13 +99,13 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
                     <Badge tone="neutral">Doğrulanmadı</Badge>
                   )}
                 </dd>
-              </>
+              </div>
             ) : null}
             {detail.authMethods ? (
-              <>
+              <div>
                 <dt>Giriş yöntemleri</dt>
                 <dd>{detail.authMethods.length ? detail.authMethods.map((m) => AUTH_LABELS[m] ?? m).join(', ') : '—'}</dd>
-              </>
+              </div>
             ) : null}
           </dl>
           {owner && phone?.verified ? (
@@ -121,7 +121,7 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
         <section className="card" aria-labelledby="sessions-h">
           <h2 id="sessions-h">Açık oturumlar ({detail.sessions.length})</h2>
           {detail.sessions.length ? (
-            <table className="table">
+            <table className="table responsive">
               <thead>
                 <tr>
                   <th scope="col">Platform</th>
@@ -132,9 +132,9 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
               <tbody>
                 {detail.sessions.map((s, i) => (
                   <tr key={`${s.startedAt}-${i}`}>
-                    <td>{platformLabel(s.platform)}</td>
-                    <td>{formatDateTime(s.startedAt)}</td>
-                    <td>{formatDateTime(s.lastRefreshAt)}</td>
+                    <td data-label="Platform">{platformLabel(s.platform)}</td>
+                    <td data-label="Başladı">{formatDateTime(s.startedAt)}</td>
+                    <td data-label="Son yenileme">{formatDateTime(s.lastRefreshAt)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -165,7 +165,7 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
       {detail.purchaseAcknowledgements?.length ? (
         <section className="card" aria-labelledby="acks-h">
           <h2 id="acks-h">Satın alma onayları</h2>
-          <table className="table">
+          <table className="table responsive">
             <thead>
               <tr>
                 <th scope="col">Ürün</th>
@@ -177,13 +177,12 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
             <tbody>
               {detail.purchaseAcknowledgements.map((a, i) => (
                 <tr key={`${a.acceptedAt}-${i}`}>
-                  <td className="mono">{a.productId}</td>
-                  <td>{a.version}</td>
-                  <td>
-                    {platformLabel(a.platform)}
-                    {a.appVersion ? ` · ${a.appVersion}` : ''}
+                  <td data-label="Ürün" className="mono">
+                    {a.productId}
                   </td>
-                  <td>{formatDateTime(a.acceptedAt)}</td>
+                  <td data-label="Metin sürümü">{a.version}</td>
+                  <td data-label="Platform / sürüm">{`${platformLabel(a.platform)}${a.appVersion ? ` · ${a.appVersion}` : ''}`}</td>
+                  <td data-label="Tarih">{formatDateTime(a.acceptedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -208,16 +207,20 @@ export function UserAccountSections({ userId, detail, onChanged }: { userId: str
             kimliğini aynen yaz.
           </p>
           <div className="filters">
-            <label htmlFor="kvkk-confirm">Kullanıcı kimliği</label>
-            <input id="kvkk-confirm" className="mono" value={confirmId} onChange={(e) => setConfirmId(e.target.value)} autoComplete="off" spellCheck={false} />
-            <label htmlFor="kvkk-reason">Neden</label>
-            <select id="kvkk-reason" value={reason} onChange={(e) => setReason(e.target.value as KvkkDeleteReason)}>
-              {(Object.keys(KVKK_REASONS) as KvkkDeleteReason[]).map((r) => (
-                <option key={r} value={r}>
-                  {KVKK_REASONS[r]}
-                </option>
-              ))}
-            </select>
+            <div className="field">
+              <label htmlFor="kvkk-confirm">Kullanıcı kimliği</label>
+              <input id="kvkk-confirm" className="mono" value={confirmId} onChange={(e) => setConfirmId(e.target.value)} autoComplete="off" spellCheck={false} />
+            </div>
+            <div className="field">
+              <label htmlFor="kvkk-reason">Neden</label>
+              <select id="kvkk-reason" value={reason} onChange={(e) => setReason(e.target.value as KvkkDeleteReason)}>
+                {(Object.keys(KVKK_REASONS) as KvkkDeleteReason[]).map((r) => (
+                  <option key={r} value={r}>
+                    {KVKK_REASONS[r]}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button type="button" className="btn btn-danger" disabled={!idMatches} onClick={() => deletion.ask({ reason })}>
               <Ico as={TrashIcon} />
               Hesabı sil…

@@ -2,13 +2,13 @@ import { ArrowsClockwiseIcon, ChatCircleIcon, CompassIcon, CrownIcon, DeviceMobi
 import { DailyChart } from '../components/DailyChart'
 import { Ico } from '../components/Ico'
 import { Link } from 'react-router-dom'
-import { ErrorNotice, Loading, PageHeader } from '../components/feedback'
-import { PaywallControl } from '../components/PaywallControl'
-import { useApi } from '../lib/auth'
+import { Badge, ErrorNotice, Loading, PageHeader } from '../components/feedback'
+import { useAuth } from '../lib/auth'
 import { formatNumber } from '../lib/format'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useLoad } from '../lib/useLoad'
 import type { Icon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 import type { AdminStats } from '../api/types'
 
 interface Group {
@@ -18,10 +18,10 @@ interface Group {
   icon: Icon
   rows: Array<{ label: string; value: number; to?: string }>
   /** Sayaçların anlamını açıklayan kısa not (kartın altında). */
-  note?: string
+  note?: ReactNode
 }
 
-function groupsOf(stats: AdminStats): Group[] {
+function groupsOf(stats: AdminStats, owner: boolean): Group[] {
   // Premium: eski sunucu sürümünde alan yoktur; o zaman grup çizilmez.
   const premium: Group[] = stats.premium
     ? [
@@ -37,6 +37,18 @@ function groupsOf(stats: AdminStats): Group[] {
             { label: 'Yönetici hakkı', value: stats.premium.admin },
             { label: 'Buddy seçimi bekleyen', value: stats.premium.overLimit },
           ],
+          // Satış yalnızca Ayarlar'dan açılıp kapanır (2026-12-22); burada durum ve sahip için kısa yol.
+          note: (
+            <>
+              Premium satışı: <Badge tone={stats.premium.paywallEnabled ? 'ok' : 'neutral'}>{stats.premium.paywallEnabled ? 'Açık' : 'Kapalı'}</Badge>
+              {owner ? (
+                <>
+                  {' '}
+                  <Link to="/ayarlar">Ayarlarda yönet</Link>
+                </>
+              ) : null}
+            </>
+          ),
         },
       ]
     : []
@@ -111,7 +123,7 @@ function groupsOf(stats: AdminStats): Group[] {
 
 export function StatsPage() {
   useDocumentTitle('Sayaçlar')
-  const api = useApi()
+  const { api, role } = useAuth()
   const { data, error, loading, reload } = useLoad((signal) => api.stats({ signal }), [api])
   // Günlük seri ayrı yüklenir: eski sunucuda uç yoksa (404) grafik sessizce çizilmez, sayaçlar etkilenmez.
   const daily = useLoad((signal) => api.dailyStats(30, { signal }), [api])
@@ -128,7 +140,7 @@ export function StatsPage() {
       {!data && loading ? <Loading /> : null}
       {data ? (
         <div className="grid" aria-busy={loading}>
-          {groupsOf(data).map((group) => (
+          {groupsOf(data, role === 'owner').map((group) => (
             <section key={group.id} className="card" aria-labelledby={`stat-${group.id}`}>
               <h2 id={`stat-${group.id}`}>
                 <Ico as={group.icon} size={20} />
@@ -148,11 +160,6 @@ export function StatsPage() {
         </div>
       ) : null}
       {daily.data?.length ? <DailyChart points={daily.data} /> : null}
-      {data?.premium ? (
-        <div className="section-gap">
-          <PaywallControl premium={data.premium} onChanged={reload} />
-        </div>
-      ) : null}
     </>
   )
 }

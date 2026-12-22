@@ -46,11 +46,6 @@ export function UsersPage() {
             spellCheck={false}
             aria-describedby="user-query-help"
           />
-          <p id="user-query-help" className="muted small">
-            {role === 'owner'
-              ? 'Görünen ad öneki, tam kullanıcı kimliği; KVKK başvurusu için TAM e-posta ya da telefon (05xx…). Kısmi e-posta/telefon aranmaz.'
-              : 'Görünen ad öneki ya da tam kullanıcı kimliği. E-posta ve telefonla arama yalnızca sahip rolünde.'}
-          </p>
         </div>
         <div className="field">
           <label htmlFor="user-status">Durum</label>
@@ -64,6 +59,11 @@ export function UsersPage() {
           <Ico as={MagnifyingGlassIcon} />
           Ara
         </button>
+        <p id="user-query-help" className="filters-help muted small">
+          {role === 'owner'
+            ? 'Görünen ad öneki, tam kullanıcı kimliği; KVKK başvurusu için TAM e-posta ya da telefon (05xx…). Kısmi e-posta/telefon aranmaz.'
+            : 'Görünen ad öneki ya da tam kullanıcı kimliği. E-posta ve telefonla arama yalnızca sahip rolünde.'}
+        </p>
       </form>
 
       {list.error ? <ErrorNotice error={list.error} onRetry={list.reload} title="Kullanıcılar yüklenemedi" /> : null}

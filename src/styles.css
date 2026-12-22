@@ -114,19 +114,31 @@ main:focus {
   top: 8px;
 }
 
-/* Üst çubuk ve gezinti */
+/* Gezinti (2026-12-22): dar ekranda üst çubuk + açılır menü, geniş ekranda (>= 960px) solda sabit menü. Tek DOM, düzen CSS ile değişir. */
 .topbar {
   background: var(--forest);
   color: var(--white);
 }
-.topbar-inner {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 10px 16px;
+.topbar-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.menu {
+  display: none;
+  padding: 4px 12px 16px;
+}
+.menu-open {
+  display: block;
+}
+.menu-account {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
 }
 .brand {
   display: inline-flex;
@@ -143,36 +155,51 @@ main:focus {
   font-weight: 400;
   opacity: 0.85;
 }
-.nav {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 .nav ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 4px;
 }
-.nav a {
-  display: inline-flex;
+.nav-item {
+  font: inherit;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--white);
-  text-decoration: none;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
   padding: 8px 12px;
+  border: 0;
   border-radius: var(--radius-sm);
-  min-height: 40px;
+  background: transparent;
+  color: var(--white);
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
-.nav a:hover {
+.nav-item:hover {
   background: rgba(255, 255, 255, 0.14);
   color: var(--white);
 }
-.nav a[aria-current='page'] {
+.nav-item[aria-current='page'] {
   background: var(--cream);
   color: var(--forest);
   font-weight: 600;
+}
+/* Açık şikayet sayısı: menüde bağlantının sağında, dar ekranda ayrıca "Menü" düğmesinde. */
+.nav-count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--amber-tint);
+  color: var(--amber);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .topbar :focus-visible {
   outline-color: var(--white);
@@ -184,6 +211,33 @@ main:focus {
 }
 .topbar .btn:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+@media (min-width: 960px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    align-items: start;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar-head {
+    padding: 20px 20px 12px;
+  }
+  .topbar .menu-toggle {
+    display: none;
+  }
+  .menu {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
 }
 
 .main {
@@ -407,7 +461,8 @@ label {
   margin: 0;
 }
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: var(--forest);
   background: var(--white);
@@ -421,13 +476,57 @@ select {
   width: auto;
   max-width: 100%;
 }
-input[aria-invalid='true'] {
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--red);
 }
 .field-error {
   color: var(--red);
   margin: 6px 0 0;
   font-size: 0.875rem;
+}
+/* Etiket + denetim + yardım metni tek blok; bloklar arası boşluğu kapsayıcı (.form / .filters) verir. */
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.field > label,
+.field > p,
+.field > .field-error {
+  margin: 0;
+}
+.field > select {
+  width: 100%;
+}
+.form {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.form > * {
+  margin: 0;
+}
+.form > :not(.btn) {
+  width: 100%;
+}
+.form-narrow > .field {
+  max-width: 420px;
+}
+/* İki dilli form (duyuru): geniş ekranda yan yana, dar ekranda alt alta. */
+.form-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 24px;
+}
+.form-columns h3 {
+  font-size: 1rem;
 }
 .filters {
   display: flex;
@@ -436,12 +535,17 @@ input[aria-invalid='true'] {
   align-items: flex-end;
   margin-bottom: var(--gap);
 }
-.filters .field {
-  flex: 1 1 260px;
-  min-width: 0;
+.filters > .field {
+  flex: 1 1 220px;
 }
-.filters .field select {
-  width: 100%;
+/* Alanlara ait uzun açıklama: satırın altında tam genişlik (düğme alanlarla aynı hizada kalır). */
+.filters > .filters-help {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.form > .filters,
+.card > .filters:last-child {
+  margin-bottom: 0;
 }
 .filters.inline {
   align-items: center;
@@ -450,11 +554,7 @@ input[aria-invalid='true'] {
 .filters.inline label {
   margin: 0;
 }
-.card form,
-form.card {
-  display: block;
-}
-form.card > * + * {
+form.card:not(.filters):not(.form) > * + * {
   margin-top: 8px;
 }
 
@@ -533,6 +633,14 @@ form.card > * + * {
 .badge:first-child {
   margin-left: 0;
 }
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.badges > .badge {
+  margin: 0;
+}
 .badge-ok {
   background: var(--mint);
   color: var(--green);
@@ -610,6 +718,10 @@ form.card > * + * {
 .table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.table .actions {
+  margin: 0;
 }
 
 /* Sekmeler */
@@ -735,9 +847,13 @@ form.card > * + * {
     border-bottom: 0;
     padding: 6px 12px;
     text-align: right;
+    overflow-wrap: anywhere;
   }
   .table.responsive td::before {
     content: attr(data-label);
+    font-family: var(--font);
+    font-size: 1rem;
+    overflow-wrap: normal;
     font-weight: 600;
     color: var(--teal-mid);
     text-align: left;
@@ -745,6 +861,13 @@ form.card > * + * {
   }
   .table .num {
     text-align: right;
+  }
+  .table.responsive td:empty {
+    display: none;
+  }
+  .table.responsive .actions,
+  .table.responsive .badges {
+    justify-content: flex-end;
   }
 }
 
@@ -946,4 +1069,101 @@ form.card > * + * {
 .daily-label {
   fill: var(--teal-muted);
   font-size: 10px;
+}
+
+/* (2026-12-22) Ayarlar: gruplu liste. Satır = ad + açıklama solda, denetim sağda; ayrıntı ve notlar açılır bölümde. */
+.settings-group {
+  padding-bottom: 4px;
+}
+.settings-group > h2 {
+  margin-bottom: 4px;
+}
+.settings-group + .settings-group {
+  margin-top: var(--gap);
+}
+.setting {
+  padding: 14px 0;
+  border-top: 1px solid var(--mint-line);
+}
+.settings-group > h2 + .setting {
+  border-top: 0;
+}
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.setting-text {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+/* Aç/kapa: dar ekranda da metnin sağında kalır (alt satıra düşmez). */
+.setting-row-switch {
+  flex-wrap: nowrap;
+}
+.setting-row-switch > .setting-text {
+  flex-basis: 0;
+}
+.setting-row-switch > .switch {
+  flex: none;
+}
+.setting-text h3 {
+  font-size: 1rem;
+}
+.setting-text p {
+  margin: 2px 0 0;
+}
+.setting .notice {
+  margin: 10px 0 0;
+}
+.setting .switch {
+  padding-right: 0;
+}
+.setting .segmented {
+  margin: 0;
+}
+.segmented button {
+  padding: 4px 12px;
+}
+@media (min-width: 480px) {
+  .setting .segmented button {
+    white-space: nowrap;
+  }
+}
+.setting-number {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setting-number input {
+  width: 96px;
+}
+.setting-more {
+  margin-top: 4px;
+}
+.setting-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--teal-mid);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.setting-more .kv {
+  margin: 6px 0 8px;
+}
+.dialog-list {
+  margin: 8px 0;
+  padding-left: 1.1rem;
+}
+.dialog .choice {
+  align-items: flex-start;
+  padding: 8px 0;
+}
+.dialog .choice input {
+  margin-top: 4px;
 }

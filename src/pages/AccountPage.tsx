@@ -64,14 +64,22 @@ export function AccountPage() {
         <h2 id="me-title">Oturum</h2>
         {admin ? (
           <dl className="kv">
-            <dt>Ad</dt>
-            <dd>{admin.displayName}</dd>
-            <dt>E-posta</dt>
-            <dd>{admin.email}</dd>
-            <dt>Rol</dt>
-            <dd>{admin.role === 'owner' ? 'Sahip' : 'Moderatör'}</dd>
-            <dt>Son giriş</dt>
-            <dd>{admin.lastLoginAt ? formatDateTime(admin.lastLoginAt) : '—'}</dd>
+            <div>
+              <dt>Ad</dt>
+              <dd>{admin.displayName}</dd>
+            </div>
+            <div>
+              <dt>E-posta</dt>
+              <dd>{admin.email}</dd>
+            </div>
+            <div>
+              <dt>Rol</dt>
+              <dd>{admin.role === 'owner' ? 'Sahip' : 'Moderatör'}</dd>
+            </div>
+            <div>
+              <dt>Son giriş</dt>
+              <dd>{admin.lastLoginAt ? formatDateTime(admin.lastLoginAt) : '—'}</dd>
+            </div>
           </dl>
         ) : (
           <p className="muted">Paylaşılan yönetici anahtarıyla girildi (sahip yetkisi). Kişi hesabı olmadığından parola ayarı yok.</p>
@@ -79,7 +87,7 @@ export function AccountPage() {
       </section>
 
       {admin ? (
-        <form className="card section-gap" onSubmit={submit} noValidate aria-labelledby="pw-title">
+        <form className="card form form-narrow section-gap" onSubmit={submit} noValidate aria-labelledby="pw-title">
           <h2 id="pw-title">Parolayı değiştir</h2>
           {done ? <SuccessNotice>Parolan değişti. Diğer cihazlardaki oturumların kapatıldı.</SuccessNotice> : null}
           {error ? <ErrorNotice error={error} /> : null}
@@ -88,15 +96,21 @@ export function AccountPage() {
               {localError}
             </p>
           ) : null}
-          <label htmlFor="pw-current">Şu anki parola</label>
-          <input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
-          <label htmlFor="pw-next">Yeni parola</label>
-          <input id="pw-next" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required aria-describedby="pw-help" />
-          <p id="pw-help" className="muted small">
-            En az 12 karakter. Bir parola yöneticisiyle üretilmiş uzun bir parola öneririz.
-          </p>
-          <label htmlFor="pw-repeat">Yeni parola (tekrar)</label>
-          <input id="pw-repeat" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required />
+          <div className="field">
+            <label htmlFor="pw-current">Şu anki parola</label>
+            <input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="pw-next">Yeni parola</label>
+            <input id="pw-next" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required aria-describedby="pw-help" />
+            <p id="pw-help" className="muted small">
+              En az 12 karakter. Bir parola yöneticisiyle üretilmiş uzun bir parola öneririz.
+            </p>
+          </div>
+          <div className="field">
+            <label htmlFor="pw-repeat">Yeni parola (tekrar)</label>
+            <input id="pw-repeat" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required />
+          </div>
           <button type="submit" className="btn btn-primary" disabled={busy || !current || !next} aria-busy={busy}>
             <Ico as={LockKeyIcon} />
             {busy ? 'Kaydediliyor…' : 'Parolayı değiştir'}

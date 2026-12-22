@@ -26,6 +26,18 @@ describe('Şikayetler sayfası', () => {
     expect(container.querySelector('script')).toBeNull()
   })
 
+  it('kullanıcı şikayetinde içerik olmaması olağandır; "hesap silinmiş" yalnız hedef yoksa söylenir', async () => {
+    installFetch({
+      [LIST]: ok([
+        makeReport({ targetType: 'user', content: null }),
+        makeReport({ id: 'r0000000-0000-4000-8000-000000000002', targetType: 'user', target: null, targetId: null, content: null }),
+      ]),
+    })
+    renderApp('/sikayetler')
+    expect(await screen.findByText('Kişinin kendisi şikayet edildi; ekli bir içerik yok.')).toBeTruthy()
+    expect(screen.getAllByText(/hedef hesap silinmiş olabilir/)).toHaveLength(1)
+  })
+
   it('kaldırılmış içeriği belirtir ve "İçeriği kaldır" düğmesini göstermez', async () => {
     installFetch({ [LIST]: ok([makeReport({ content: { type: 'message', id: 'm', removed: true } })]) })
     renderApp('/sikayetler')

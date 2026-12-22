@@ -55,6 +55,8 @@ export interface AdminMe {
   role: AdminRole
   admin: AdminAccount | null
   keyName?: string
+  /** (2026-12-22) Açık şikayet sayısı (menü rozeti). Eski sunucuda ve geçici parolalı oturumda yoktur: rozet çizilmez. */
+  openReports?: number
 }
 
 export type AdminLoginStart = { step: 'totp'; challenge: string } | { step: 'enroll'; challenge: string; secret: string; otpauthUrl: string }
@@ -211,12 +213,6 @@ export interface AdminUserPremium {
 
 /** `POST /admin/v1/users/{id}/premium`: TAM OLARAK biri. */
 export type PremiumGrantBody = { hours: number } | { until: string }
-
-export interface PaywallSettingResult {
-  paywallEnabled: boolean
-  /** Açarken eksik RevenueCat yapılandırması (Türkçe metin, sır değeri yok). */
-  warnings: string[]
-}
 
 // ─── Şikayetler ──────────────────────────────────────────────────────────────
 

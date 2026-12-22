@@ -125,15 +125,21 @@ export function AdminsPage() {
         </h2>
         {createError ? <ErrorNotice error={createError} /> : null}
         <div className="filters">
-          <label htmlFor="na-email">E-posta</label>
-          <input id="na-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <label htmlFor="na-name">Ad</label>
-          <input id="na-name" value={displayName} maxLength={60} onChange={(e) => setDisplayName(e.target.value)} />
-          <label htmlFor="na-role">Rol</label>
-          <select id="na-role" value={role} onChange={(e) => setRole(e.target.value as AdminRole)}>
-            <option value="moderator">Moderatör</option>
-            <option value="owner">Sahip</option>
-          </select>
+          <div className="field">
+            <label htmlFor="na-email">E-posta</label>
+            <input id="na-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="na-name">Ad</label>
+            <input id="na-name" value={displayName} maxLength={60} onChange={(e) => setDisplayName(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="na-role">Rol</label>
+            <select id="na-role" value={role} onChange={(e) => setRole(e.target.value as AdminRole)}>
+              <option value="moderator">Moderatör</option>
+              <option value="owner">Sahip</option>
+            </select>
+          </div>
           <button type="submit" className="btn btn-primary" disabled={busy || !email.includes('@') || !displayName.trim()}>
             Hesap aç
           </button>
@@ -144,7 +150,7 @@ export function AdminsPage() {
       {!data && loading ? <Loading /> : null}
       {data && !data.length ? <Empty>Henüz kişi hesabı yok. Paylaşılan anahtarla giriş yapılıyor.</Empty> : null}
       {data?.length ? (
-        <table className="table section-gap">
+        <table className="table responsive section-gap">
           <thead>
             <tr>
               <th scope="col">Ad</th>
@@ -158,36 +164,44 @@ export function AdminsPage() {
           <tbody>
             {data.map((a) => (
               <tr key={a.id}>
-                <td>
-                  {a.displayName}
-                  {a.id === selfId ? <span className="badge badge-neutral">sen</span> : null}
+                <td data-label="Ad">
+                  <span>
+                    {a.displayName}
+                    {a.id === selfId ? <span className="badge badge-neutral">sen</span> : null}
+                  </span>
                 </td>
-                <td className="mono">{a.email}</td>
-                <td>{ROLE_LABELS[a.role]}</td>
-                <td>
-                  {a.disabled ? <span className="badge badge-danger">Devre dışı</span> : <span className="badge badge-ok">Etkin</span>}
-                  {!a.totpEnabled ? <span className="badge badge-warn">2 adım kurulmadı</span> : null}
-                  {a.mustChangePassword ? <span className="badge badge-warn">Geçici parola</span> : null}
+                <td data-label="E-posta" className="mono">
+                  {a.email}
                 </td>
-                <td>{a.lastLoginAt ? formatDateTime(a.lastLoginAt) : '—'}</td>
-                <td className="actions">
-                  {/* Kendini devre dışı bırakma ve rol düşürme sunucuda reddedilir (409); düğmeler kendi satırında yok. */}
-                  {a.id !== selfId ? (
-                    <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'role', admin: a, role: a.role === 'owner' ? 'moderator' : 'owner' })}>
-                      {a.role === 'owner' ? 'Moderatör yap' : 'Sahip yap'}
+                <td data-label="Rol">{ROLE_LABELS[a.role]}</td>
+                <td data-label="Durum">
+                  <span className="badges">
+                    {a.disabled ? <span className="badge badge-danger">Devre dışı</span> : <span className="badge badge-ok">Etkin</span>}
+                    {!a.totpEnabled ? <span className="badge badge-warn">2 adım kurulmadı</span> : null}
+                    {a.mustChangePassword ? <span className="badge badge-warn">Geçici parola</span> : null}
+                  </span>
+                </td>
+                <td data-label="Son giriş">{a.lastLoginAt ? formatDateTime(a.lastLoginAt) : '—'}</td>
+                <td data-label="Eylemler">
+                  <div className="actions">
+                    {/* Kendini devre dışı bırakma ve rol düşürme sunucuda reddedilir (409); düğmeler kendi satırında yok. */}
+                    {a.id !== selfId ? (
+                      <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'role', admin: a, role: a.role === 'owner' ? 'moderator' : 'owner' })}>
+                        {a.role === 'owner' ? 'Moderatör yap' : 'Sahip yap'}
+                      </button>
+                    ) : null}
+                    {a.id !== selfId ? (
+                      <button type="button" className={a.disabled ? 'btn btn-small' : 'btn btn-small btn-danger'} onClick={() => act.ask({ kind: 'disable', admin: a, disabled: !a.disabled })}>
+                        {a.disabled ? 'Etkinleştir' : 'Devre dışı bırak'}
+                      </button>
+                    ) : null}
+                    <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'reset', admin: a, password: true, totp: false })}>
+                      Parola sıfırla
                     </button>
-                  ) : null}
-                  {a.id !== selfId ? (
-                    <button type="button" className={a.disabled ? 'btn btn-small' : 'btn btn-small btn-danger'} onClick={() => act.ask({ kind: 'disable', admin: a, disabled: !a.disabled })}>
-                      {a.disabled ? 'Etkinleştir' : 'Devre dışı bırak'}
+                    <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'reset', admin: a, password: false, totp: true })}>
+                      2 adımı sıfırla
                     </button>
-                  ) : null}
-                  <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'reset', admin: a, password: true, totp: false })}>
-                    Parola sıfırla
-                  </button>
-                  <button type="button" className="btn btn-small" onClick={() => act.ask({ kind: 'reset', admin: a, password: false, totp: true })}>
-                    2 adımı sıfırla
-                  </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -199,6 +213,7 @@ export function AdminsPage() {
         open={act.pending !== null}
         title="Yönetici hesabı değişsin mi?"
         confirmLabel="Onayla"
+        tone={act.pending?.kind === 'disable' && act.pending.disabled ? 'danger' : 'primary'}
         undoNote="Aynı sayfadan geri alınabilir."
         busy={act.busy}
         error={act.error}

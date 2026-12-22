@@ -188,6 +188,7 @@ function UserDetail({ id }: { id: string }) {
       <ConfirmDialog
         open={action !== null}
         title={action === 'suspend' ? 'Hesap askıya alınsın mı?' : action === 'unsuspend' ? 'Askı kaldırılsın mı?' : 'Tüm oturumlar iptal edilsin mi?'}
+        tone={action === 'unsuspend' ? 'primary' : 'danger'}
         confirmLabel={action === 'suspend' ? 'Askıya al' : action === 'unsuspend' ? 'Askıyı kaldır' : 'Oturumları iptal et'}
         undoNote={
           action === 'suspend'
@@ -286,7 +287,7 @@ function Summary({ detail, onAction }: { detail: AdminUserDetail; onAction: (act
       </dl>
       <div className="actions" role="group" aria-label="Hesap eylemleri">
         {suspended ? (
-          <button type="button" className="btn" onClick={() => onAction('unsuspend')}>
+          <button type="button" className="btn btn-primary" onClick={() => onAction('unsuspend')}>
             <Ico as={UserCheckIcon} />
             Askıyı kaldır
           </button>

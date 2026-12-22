@@ -267,9 +267,8 @@ const BASE_STATS = {
 }
 const premiumStats = (paywallEnabled: boolean) => ({ members: 61, subscriptions: 52, passes: 13, trials: 24, admin: 5, overLimit: 9, paywallEnabled })
 const STATS = '/admin/v1/stats'
-const PAYWALL = '/admin/v1/settings/paywall'
 
-describe('Sayaçlar: Premium ve satış anahtarı', () => {
+describe('Sayaçlar: Premium ve satış durumu', () => {
   it('Premium sayaçlarını ve satış durumunu gösterir', async () => {
     installFetch({ [`GET ${STATS}`]: ok({ ...BASE_STATS, premium: premiumStats(true) }) })
     renderApp('/')
@@ -285,64 +284,24 @@ describe('Sayaçlar: Premium ve satış anahtarı', () => {
     for (const [label, value] of rows) {
       expect(within(group).getByText(label).nextElementSibling?.textContent).toBe(value)
     }
-    const toggle = screen.getByRole('switch', { name: 'Premium satışı' })
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
-    expect(toggle.textContent).toContain('Açık')
+    // Anahtar burada değil: durum yazar, sahibe Ayarlar bağlantısı verir.
+    expect(group.textContent).toContain('Premium satışı: Açık')
+    expect(within(group).getByRole('link', { name: 'Ayarlarda yönet' }).getAttribute('href')).toBe('/ayarlar')
+    expect(screen.queryByRole('switch')).toBeNull()
   })
 
-  it('kapatma: "anladım" işaretlenmeden onaylanamaz; PUT { enabled: false } ve sayaçlar yenilenir', async () => {
-    let gets = 0
-    const f = installFetch({
-      [`GET ${STATS}`]: () => ok({ ...BASE_STATS, premium: premiumStats(++gets === 1) }),
-      [`PUT ${PAYWALL}`]: ok({ paywallEnabled: false, warnings: [] }),
-    })
-    renderApp('/')
-    fireEvent.click(await screen.findByRole('switch', { name: 'Premium satışı' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Premium satışı KAPATILSIN mı?' })
-    expect(within(dialog).getByText(/TÜM kullanıcılar için gizlenir/)).toBeTruthy()
-    expect(within(dialog).getByText(/Mevcut aboneler/)).toBeTruthy()
-    const confirm = within(dialog).getByRole('button', { name: 'Satışı kapat' }) as HTMLButtonElement
-    expect(confirm.disabled).toBe(true)
-    fireEvent.click(confirm)
-    expect(f.find('PUT', PAYWALL)).toHaveLength(0)
-    fireEvent.click(within(dialog).getByLabelText(/tüm kullanıcılar için gizleneceğini anladım/))
-    expect(confirm.disabled).toBe(false)
-    fireEvent.click(confirm)
-    expect(await screen.findByText(/Premium satışı kapatıldı/)).toBeTruthy()
-    expect(f.find('PUT', PAYWALL)[0]!.body).toEqual({ enabled: false })
-    await waitFor(() => expect(f.find('GET', STATS).length).toBe(2))
-    expect(screen.getByRole('switch', { name: 'Premium satışı' }).getAttribute('aria-checked')).toBe('false')
-  })
-
-  it('açma: PUT { enabled: true }; sunucu uyarıları gösterilir', async () => {
-    const warning = 'Paywall açık ama REVENUECAT_WEBHOOK_SECRET boş: RevenueCat olayları 401 alır, satın alan kullanıcı Premium OLAMAZ.'
-    const f = installFetch({
+  it('satış kapalıyken durum "Kapalı"; moderatör Ayarlar bağlantısını görmez', async () => {
+    installFetch({
       [`GET ${STATS}`]: ok({ ...BASE_STATS, premium: premiumStats(false) }),
-      [`PUT ${PAYWALL}`]: ok({ paywallEnabled: true, warnings: [warning] }),
+      'GET /admin/v1/auth/me': ok({ via: 'session', role: 'moderator', admin: null }),
     })
-    renderApp('/')
-    const toggle = await screen.findByRole('switch', { name: 'Premium satışı' })
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-    fireEvent.click(toggle)
-    const dialog = screen.getByRole('alertdialog', { name: 'Premium satışı açılsın mı?' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Satışı aç' }))
-    expect(await screen.findByText('Premium satışı açıldı.')).toBeTruthy()
-    expect(f.find('PUT', PAYWALL)[0]!.body).toEqual({ enabled: true })
-    expect(screen.getByText(warning)).toBeTruthy()
-    expect(screen.getByText('Sunucu yapılandırma uyarısı')).toBeTruthy()
+    renderApp('/', { key: 'fbadm_test' })
+    const group = (await screen.findByRole('heading', { name: 'Premium' })).closest('section')!
+    expect(group.textContent).toContain('Premium satışı: Kapalı')
+    expect(within(group).queryByRole('link', { name: 'Ayarlarda yönet' })).toBeNull()
   })
 
-  it('değiştirme hatasında pencere açık kalır, anahtar eski durumda kalır', async () => {
-    installFetch({ [`GET ${STATS}`]: ok({ ...BASE_STATS, premium: premiumStats(false) }), [`PUT ${PAYWALL}`]: fail(500, 'INTERNAL') })
-    renderApp('/')
-    fireEvent.click(await screen.findByRole('switch', { name: 'Premium satışı' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Satışı aç' }))
-    await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('alert').textContent).toContain('Sunucu hatası'))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Vazgeç' }))
-    expect(screen.getByRole('switch', { name: 'Premium satışı' }).getAttribute('aria-checked')).toBe('false')
-  })
-
-  it('eski sunucu (premium alanı yok): Premium grubu ve anahtar çizilmez', async () => {
+  it('eski sunucu (premium alanı yok): Premium grubu çizilmez', async () => {
     installFetch({ [`GET ${STATS}`]: ok(BASE_STATS) })
     renderApp('/')
     await screen.findByRole('heading', { name: 'Kullanıcılar' })

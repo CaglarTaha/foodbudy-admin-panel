@@ -26,6 +26,8 @@ interface AuthValue {
   passwordChangeRequired: boolean
   /** Parola değişince ya da `me` tazelenince çağrılır. */
   refreshMe: () => void
+  /** Menüdeki açık şikayet sayısını tazeler (sayfa değişince ve şikayet kararından sonra); parola durumuna dokunmaz. */
+  refreshCounts: () => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -135,6 +137,8 @@ export function AuthProvider({ children, baseUrl = API_BASE, idleTimeoutMs = IDL
     setMeTick((n) => n + 1)
   }, [])
 
+  const refreshCounts = useCallback(() => setMeTick((n) => n + 1), [])
+
   useEffect(() => {
     if (!authenticated) return
     return startIdleTimer({
@@ -148,8 +152,8 @@ export function AuthProvider({ children, baseUrl = API_BASE, idleTimeoutMs = IDL
   // Paylaşılan anahtar sunucuda her zaman sahiptir: `/auth/me` beklenmeden (ya da geçici olarak alınamazsa) sahip menüsü görünür.
   const role = me?.role ?? (key !== null && !key.startsWith(SESSION_TOKEN_PREFIX) ? 'owner' : null)
   const value = useMemo<AuthValue>(
-    () => ({ authenticated, api, login, logout, notice, loginWithSession, me, role, passwordChangeRequired, refreshMe }),
-    [authenticated, api, login, logout, notice, loginWithSession, me, role, passwordChangeRequired, refreshMe],
+    () => ({ authenticated, api, login, logout, notice, loginWithSession, me, role, passwordChangeRequired, refreshMe, refreshCounts }),
+    [authenticated, api, login, logout, notice, loginWithSession, me, role, passwordChangeRequired, refreshMe, refreshCounts],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

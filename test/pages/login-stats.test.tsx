@@ -14,7 +14,7 @@ const STATS = {
 
 /** Giriş ekranı varsayılan olarak kişi hesabı sekmesiyle açılır (2026-12-15); anahtar alanı için ikinci sekmeye geçilir. */
 function keyField(): HTMLInputElement {
-  const tab = screen.queryByRole('tab', { name: /Yönetici anahtarıyla/ })
+  const tab = screen.queryByRole('tab', { name: /^Anahtarla/ })
   if (tab && tab.getAttribute('aria-selected') !== 'true') fireEvent.click(tab)
   return screen.getByLabelText('Yönetici anahtarı') as HTMLInputElement
 }

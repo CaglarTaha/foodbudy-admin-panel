@@ -187,29 +187,31 @@ function MessageTab({ initialId, onInitialConsumed }: { initialId: string | null
 
   return (
     <>
-      <form className="card" onSubmit={onSubmit} noValidate>
+      <form className="card form" onSubmit={onSubmit} noValidate>
         <h2>Mesajı kimliğiyle kaldır</h2>
         <p className="muted small">
           Tam mesaj kimliği, Şikayetler sayfasında mesaj şikayetinin içerik kutusunda (&quot;Mesaj kimliği&quot;, Kopyala düğmesiyle) gösterilir; aynı kartın &quot;Bu mesajı kaldır&quot;
           bağlantısı bu sayfayı kimlik dolu ve onay penceresi açık getirir. Bu bölüm yalnızca mesajı kaldırır; şikayet durumunu DEĞİŞTİRMEZ. Şikayeti de kapatmak için şikayet
           kartındaki &quot;İçeriği kaldır&quot; kararını kullan.
         </p>
-        <label htmlFor="message-id">Mesaj kimliği</label>
-        <input
-          id="message-id"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={fieldError ? true : undefined}
-          aria-describedby={fieldError ? 'message-id-error' : undefined}
-          className="mono"
-        />
-        {fieldError ? (
-          <p id="message-id-error" className="field-error" role="alert">
-            {fieldError}
-          </p>
-        ) : null}
+        <div className="field">
+          <label htmlFor="message-id">Mesaj kimliği</label>
+          <input
+            id="message-id"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? 'message-id-error' : undefined}
+            className="mono"
+          />
+          {fieldError ? (
+            <p id="message-id-error" className="field-error" role="alert">
+              {fieldError}
+            </p>
+          ) : null}
+        </div>
         <button type="submit" className="btn btn-danger" disabled={!draft.trim()}>
           <Ico as={TrashIcon} />
           Mesajı kaldır…

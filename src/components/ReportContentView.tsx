@@ -35,7 +35,12 @@ function ReplyParentView({ content }: { content: ReportContent }) {
 export function ReportContentView({ report }: { report: AdminReport }) {
   const content = report.content
   if (!content) {
-    return <p className="muted small">İçerik bilgisi yok (hedef hesap silinmiş olabilir).</p>
+    // Kullanıcı şikayetinde ekli içerik zaten olmaz; "hesap silinmiş olabilir" yalnız hedef gerçekten yoksa söylenir.
+    const text =
+      report.targetType === 'user' && report.target
+        ? 'Kişinin kendisi şikayet edildi; ekli bir içerik yok.'
+        : 'İçerik bilgisi yok (hedef hesap silinmiş olabilir).'
+    return <p className="muted small">{text}</p>
   }
   // (2026-12-13) Kullanıcı kendi yapay zekâ sonucunu bildirdi: kaldırılacak içerik ve askıya alınacak kişi yoktur.
   if (content.type === 'ai_result') {

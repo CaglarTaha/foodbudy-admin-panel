@@ -26,7 +26,6 @@ import type {
   ListReportsParams,
   Page,
   PatchReportBody,
-  PaywallSettingResult,
   PremiumGrantBody,
   UserStatus,
 } from './types'
@@ -144,9 +143,6 @@ export function createAdminApi(http: HttpClient) {
 
     /** Yalnızca süresi dolmamış YÖNETİCİ haklarını geri alır (mağaza aboneliği/geçiş/deneme kalır). İdempotent. */
     revokePremium: (userId: string) => http.request<AdminUserPremium>('DELETE', `/users/${encodeURIComponent(userId)}/premium`),
-
-    /** Premium satışı (paywall) açık/kapalı: `app_settings` kaydı ortam değişkenini ezer. */
-    setPaywall: (enabled: boolean) => http.request<PaywallSettingResult>('PUT', '/settings/paywall', { body: { enabled } }),
 
     removeMessage: (messageId: string) => http.request<void>('DELETE', `/messages/${encodeURIComponent(messageId)}`),
 

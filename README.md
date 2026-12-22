@@ -103,9 +103,10 @@ istemcisi, hata zarfı, zaman aşımı), `src/api/endpoints.ts` (uçlar), `src/a
   anahtar ADI). **Premium ver:** `POST /users/{id}/premium` `{ hours }` (hazır 24 sa / 7 gün / 30 gün ya da özel 1-8784) veya `{ until }`
   (`datetime-local` bu bilgisayarın saat dilimiyle okunur, saat dilimli ISO gönderilir). **Admin Premium'unu geri al:** `DELETE
   /users/{id}/premium` YALNIZCA süresi dolmamış yönetici haklarını bitirir; mağaza aboneliği, satın alınmış geçiş ve deneme kalır (iade mağazadan).
-- **Sayaçlar › Premium satışı:** `stats.premium` sayaçları ve `PUT /settings/paywall` `{ enabled }` anahtarı. Kapatmak uygulamadaki satın alma
-  arayüzünü HERKES için gizler: onay penceresinde "anladım" kutusu işaretlenmeden onaylanamaz. Açarken sunucunun döndürdüğü `warnings`
-  (eksik RevenueCat yapılandırması) gösterilir. Paywall durumunu okuyan ayrı bir uç yoktur; değer `GET /stats` › `premium.paywallEnabled`dan gelir.
+- **Premium satışı:** sayaçlar ve satışın durumu Sayaçlar'da (`stats.premium`), anahtar yalnızca **Ayarlar › Üyelik ve güvenlik**te
+  (`PUT /settings/paywall_enabled` `{ value }`; 2026-12-22'ye dek Sayaçlar'da ikinci bir anahtar vardı). Kapatmak uygulamadaki satın alma arayüzünü
+  HERKES için gizler: onay penceresinde "anladım" kutusu işaretlenmeden onaylanamaz. Eksik RevenueCat yapılandırması ayarın notlarında ve onay
+  penceresinde yazar.
 - Eski API sürümü `premium` alanını göndermezse Premium bölümü yalnızca bilgi verir, eylem ve anahtar gösterilmez.
 
 ### Premium yapay zekâ (2026-12-03; `foodbudy-backend/docs/api-contract.md` §8.6, §8.8)

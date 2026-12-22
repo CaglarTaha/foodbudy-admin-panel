@@ -183,6 +183,7 @@ export function UserPremiumSection({ userId, displayName, premium, onChanged }: 
         open={pendingGrant !== null}
         title="Premium verilsin mi?"
         confirmLabel="Premium ver"
+        tone="primary"
         undoNote={'Geri alınabilir: "Admin Premium\'unu geri al" yönetici hakkını hemen bitirir.'}
         busy={grantFlow.busy}
         error={grantFlow.error}

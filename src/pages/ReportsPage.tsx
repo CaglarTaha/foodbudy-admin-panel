@@ -8,7 +8,7 @@ import { REPORT_STATUSES, type AdminReport, type ReportAction, type ReportDecisi
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Badge, Empty, ErrorNotice, LoadMore, Loading, PageHeader, SuccessNotice, type BadgeTone } from '../components/feedback'
 import { ReportContentView } from '../components/ReportContentView'
-import { useApi } from '../lib/auth'
+import { useAuth } from '../lib/auth'
 import { formatDateTime, isUuid, shortId } from '../lib/format'
 import { reportActionLabel, reportReasonLabel, reportStatusLabel, targetTypeLabel } from '../lib/labels'
 import { MESSAGE_PARAM } from '../lib/contentLinks'
@@ -37,7 +37,7 @@ interface Pending {
 
 export function ReportsPage() {
   useDocumentTitle('Şikayetler')
-  const api = useApi()
+  const { api, refreshCounts } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   // Kullanıcıya göre süzgeç adresten okunur; geçerli bir UUID değilse uygulanmaz (istek gitmez) ve bunu söyleriz.
   const rawTarget = searchParams.get(TARGET_USER_PARAM)?.trim() ?? ''
@@ -105,6 +105,7 @@ export function ReportsPage() {
     const updated = await api.patchReport(report.id, action ? { status: decision, action } : { status: decision })
     list.update((items) => items.map((item) => (item.id === updated.id ? updated : item)))
     setMessage(`Şikayet güncellendi: ${reportStatusLabel(updated.status)}.`)
+    refreshCounts()
   }
 
   const flow = useConfirmFlow<Pending>((p) => apply(p.report, p.decision, p.action))

@@ -9,6 +9,8 @@ export interface ConfirmDialogProps {
   /** Eylem geri alınabiliyorsa nasıl; verilmezse "Bu işlem geri alınamaz." uyarısı gösterilir. */
   undoNote?: string
   confirmLabel: string
+  /** Onay düğmesinin rengi: `danger` (varsayılan) silme, askıya alma, kapatma; `primary` açma, verme, gönderme. */
+  tone?: 'danger' | 'primary'
   cancelLabel?: string
   busy?: boolean
   /** Onay düğmesi kapalı (ör. "anladım" kutusu işaretlenmeden herkesi etkileyen eylem onaylanamasın). */
@@ -27,7 +29,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * Onay penceresi (role=alertdialog, modal): odak İPTAL düğmesinde açılır (yanlışlıkla Enter ile onaylanmasın), Tab pencere
  * içinde döner, Esc ve arka plana tıklama iptal eder, kapanınca odak önceki öğeye döner. Eylem sürerken kapatılamaz.
  */
-export function ConfirmDialog({ open, title, children, undoNote, confirmLabel, cancelLabel = 'Vazgeç', busy = false, confirmDisabled = false, error, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, children, undoNote, confirmLabel, tone = 'danger', cancelLabel = 'Vazgeç', busy = false, confirmDisabled = false, error, onConfirm, onCancel }: ConfirmDialogProps) {
   const titleId = useId()
   const descId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -92,7 +94,7 @@ export function ConfirmDialog({ open, title, children, undoNote, confirmLabel, c
           <button ref={cancelRef} type="button" className="btn" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </button>
-          <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy || confirmDisabled} aria-busy={busy}>
+          <button type="button" className={`btn btn-${tone}`} onClick={onConfirm} disabled={busy || confirmDisabled} aria-busy={busy}>
             {busy ? 'İşleniyor…' : confirmLabel}
           </button>
         </div>
