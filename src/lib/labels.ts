@@ -79,9 +79,9 @@ const SUBSCRIPTION_STATUS: Record<string, string> = {
   cancelled: 'İptal edildi (dönem sonuna kadar geçerli)',
   expired: 'Süresi doldu',
 }
-const STORE: Record<string, string> = { apple: 'App Store', google: 'Google Play', revenuecat: 'RevenueCat' }
+const STORE: Record<string, string> = { apple: 'App Store', google: 'Google Play' }
 const STORE_ENVIRONMENT: Record<string, string> = { sandbox: 'Sandbox (test)', production: 'Canlı' }
-/** Sabit mağaza ürün kimlikleri (App Store kimlikleri; Google Play RevenueCat'te `abonelik:temel-plan` biçiminde gelir). */
+/** Sabit mağaza ürün kimlikleri (App Store kimlikleri; Google Play aboneliği `abonelik:temel-plan` biçiminde gelir). */
 const PRODUCT: Record<string, string> = {
   'com.foodbudy.premium.monthly': 'Aylık abonelik',
   'com.foodbudy.premium.weekly': 'Haftalık abonelik',

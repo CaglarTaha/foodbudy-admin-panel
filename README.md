@@ -105,7 +105,7 @@ istemcisi, hata zarfı, zaman aşımı), `src/api/endpoints.ts` (uçlar), `src/a
   /users/{id}/premium` YALNIZCA süresi dolmamış yönetici haklarını bitirir; mağaza aboneliği, satın alınmış geçiş ve deneme kalır (iade mağazadan).
 - **Premium satışı:** sayaçlar ve satışın durumu Sayaçlar'da (`stats.premium`), anahtar yalnızca **Ayarlar › Üyelik ve güvenlik**te
   (`PUT /settings/paywall_enabled` `{ value }`; 2026-12-22'ye dek Sayaçlar'da ikinci bir anahtar vardı). Kapatmak uygulamadaki satın alma arayüzünü
-  HERKES için gizler: onay penceresinde "anladım" kutusu işaretlenmeden onaylanamaz. Eksik RevenueCat yapılandırması ayarın notlarında ve onay
+  HERKES için gizler: onay penceresinde "anladım" kutusu işaretlenmeden onaylanamaz. Eksik mağaza anahtarı (Apple / Google Play) ayarın notlarında ve onay
   penceresinde yazar.
 - Eski API sürümü `premium` alanını göndermezse Premium bölümü yalnızca bilgi verir, eylem ve anahtar gösterilmez.
 

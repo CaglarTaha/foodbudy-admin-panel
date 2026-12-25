@@ -177,7 +177,7 @@ export interface Entitlements {
 }
 
 export interface AdminSubscriptionRow {
-  /** `apple` | `google` | `revenuecat` */
+  /** `apple` | `google` */
   provider: string
   status: string
   productId: string | null

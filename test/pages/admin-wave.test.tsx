@@ -181,7 +181,7 @@ function setting(overrides: Partial<AdminSetting> & Pick<AdminSetting, 'key' | '
 
 describe('Ayarlar', () => {
   const SETTINGS = [
-    setting({ key: 'paywall_enabled', kind: 'boolean', value: false, blockers: ['RevenueCat anahtarı eksik'] }),
+    setting({ key: 'paywall_enabled', kind: 'boolean', value: false, blockers: ['Apple mağaza anahtarı eksik'] }),
     setting({ key: 'signup_mode', kind: 'enum', values: ['open', 'allowlist'], value: 'open' }),
     setting({ key: 'free_match_limit', kind: 'int', min: 1, max: 20, value: 5, envValue: 3, override: 5, updatedAt: '2026-12-14T10:00:00.000Z' }),
   ]
@@ -195,7 +195,7 @@ describe('Ayarlar', () => {
     })
     renderApp('/ayarlar')
     const paywall = (await screen.findByRole('heading', { name: 'Premium satışı' })).closest('section')!
-    expect(within(paywall).getByText('RevenueCat anahtarı eksik')).toBeTruthy()
+    expect(within(paywall).getByText('Apple mağaza anahtarı eksik')).toBeTruthy()
     expect(within(paywall).getByText('ortamdan')).toBeTruthy()
     const limit = screen.getByRole('heading', { name: 'Ücretsiz buddy sınırı' }).closest('section')!
     expect(within(limit).getByText('panelden')).toBeTruthy()
